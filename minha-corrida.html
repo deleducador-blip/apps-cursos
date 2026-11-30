@@ -30,15 +30,6 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
 .btn.warnb{border-color:var(--bad)}
 .msg{font-weight:700;min-height:1.5em}
 .msg.ok{color:var(--ok)}
-/* desenho 16x16 */
-.draw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
-@media(max-width:560px){.draw{grid-template-columns:1fr}}
-.grid16{display:grid;grid-template-columns:repeat(16,1fr);aspect-ratio:1;width:100%;max-width:420px;border:2px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/12.5% 12.5%}
-.grid16 i{border:1px solid #8882}
-.pal{display:flex;flex-wrap:wrap;gap:8px}
-.pal button{width:48px;height:48px;border-radius:10px;border:3px solid var(--line);cursor:pointer}
-.pal button[aria-pressed=true]{border-color:var(--fg);outline:3px solid var(--c);outline-offset:1px}
-.pal .er{background:repeating-conic-gradient(#999 0 25%,#ddd 0 50%) 0 0/50% 50%}
 .out{white-space:pre-wrap;font:500 15px/1.5 "JetBrains Mono",monospace;background:var(--bg);border:2px dashed var(--line);border-radius:10px;padding:12px}
 /* versão impressa (em branco, preto e branco) */
 .print{display:none}
@@ -53,7 +44,6 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
   .print .opts{margin-top:6pt}
   .print .opts span{display:inline-block;margin-right:14pt}
   .print .opts span::before{content:"";display:inline-block;width:11pt;height:11pt;border:1.5pt solid #000;margin-right:5pt;vertical-align:-2pt}
-  .print .drawbox{border:1.5pt solid #000;height:150pt;margin-top:6pt}
   .print .small{font-size:10pt}
   @page{size:A4;margin:14mm}
 }
@@ -83,22 +73,15 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
 <input type="text" id="nome" maxlength="60" placeholder="Ex.: Corrida do Gás, Rolimã da Ladeira" aria-label="Nome da corrida">
 </section>
 
-<section class="box"><h2>5 · Desenho rápido do veículo</h2>
-<p class="help">16 × 16 quadradinhos, 4 cores. Visto de cima, como no jogo. Arraste para pintar.</p>
-<div class="draw">
-  <div class="grid16" id="g16" role="img" aria-label="Desenho do veículo, 16 por 16"></div>
-  <div style="display:grid;gap:10px">
-    <div class="pal" id="pal"></div>
-    <div class="row"><button class="btn" type="button" id="undo">Desfazer</button><button class="btn" type="button" id="clr">Limpar</button></div>
-  </div>
-</div>
+<section class="box"><h2>5 · Como vai ser o seu veículo?</h2>
+<p class="help">O desenho você faz no próprio GDevelop, no editor de imagem (Piskel). Aqui, só anote como ele vai ser: cores, detalhes, o que ele tem de diferente.</p>
+<textarea id="veiculo" maxlength="160" placeholder="Ex.: moto vermelha com um adesivo de raio, vista de cima" aria-label="Como vai ser o seu veículo"></textarea>
 </section>
 
 <section class="box"><h2>Guardar</h2>
 <p class="help">Fica salvo neste aparelho. Baixe para não perder.</p>
 <div class="row">
   <button class="btn main" type="button" id="dl-txt">Baixar como texto</button>
-  <button class="btn main" type="button" id="dl-png">Baixar o desenho (PNG)</button>
   <button class="btn" type="button" id="copy">Copiar o texto</button>
   <button class="btn" type="button" id="print">Imprimir ficha em branco</button>
 </div>
@@ -117,55 +100,36 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px soli
   <div class="q">2. Por onde? (rua, bairro, lugar)</div><div class="line"></div><div class="line"></div>
   <div class="q">3. O que atrapalha o caminho? (coisa, bicho ou situação, nunca uma pessoa)</div><div class="line"></div><div class="line"></div>
   <div class="q">4. Como se chama a corrida?</div><div class="line"></div>
-  <div class="q">5. Desenho rápido do veículo (visto de cima)</div><div class="drawbox"></div>
+  <div class="q">5. Como vai ser o seu veículo? (cores, detalhes; o desenho é feito no GDevelop)</div><div class="line"></div><div class="line"></div>
 </div>
 
 <script>
 {
 const KEY='m4a1-minha-corrida';
 const VEIC=['Moto','Ônibus','Bicicleta','Carrinho de rolimã','Outro'];
-const COLS=['#1b1b1b','#f4f4f4','#e8452c','#2f7de1'];
 const $=id=>document.getElementById(id);
-let st={v:'',vo:'',onde:'',atr:'',nome:'',px:Array(256).fill(-1)};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.px)&&s.px.length===256)st=Object.assign(st,s);}catch(e){}
+let st={v:'',vo:'',onde:'',atr:'',nome:'',vis:''};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){delete s.px;st=Object.assign(st,s);}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}text();};
 
 /* veículo */
 const vbox=$('veic');
 VEIC.forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.addEventListener('click',()=>{st.v=st.v===v?'':v;paintV();save();});vbox.appendChild(b);});
 function paintV(){[...vbox.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===st.v?'true':'false'));$('veic-outro').hidden=st.v!=='Outro';}
-$('veic-outro').value=st.vo;$('onde').value=st.onde;$('atrapalha').value=st.atr;$('nome').value=st.nome;
-[['veic-outro','vo'],['onde','onde'],['atrapalha','atr'],['nome','nome']].forEach(([id,k])=>$(id).addEventListener('input',e=>{st[k]=e.target.value;save();}));
+$('veic-outro').value=st.vo;$('onde').value=st.onde;$('atrapalha').value=st.atr;$('nome').value=st.nome;$('veiculo').value=st.vis;
+[['veic-outro','vo'],['onde','onde'],['atrapalha','atr'],['nome','nome'],['veiculo','vis']].forEach(([id,k])=>$(id).addEventListener('input',e=>{st[k]=e.target.value;save();}));
 paintV();
-
-/* desenho 16x16 */
-const g=$('g16'),cells=[];let cur=0,hist=[],down=false;
-for(let i=0;i<256;i++){const c=document.createElement('i');c.dataset.i=i;g.appendChild(c);cells.push(c);}
-const pal=$('pal');
-COLS.concat(['er']).forEach((c,n)=>{const b=document.createElement('button');b.type='button';
-  if(c==='er'){b.className='er';b.setAttribute('aria-label','Borracha');}else{b.style.background=c;b.setAttribute('aria-label','Cor '+(n+1));}
-  b.addEventListener('click',()=>{cur=c==='er'?-1:n;[...pal.children].forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));});pal.appendChild(b);});
-pal.children[0].setAttribute('aria-pressed','true');
-function draw(){cells.forEach((c,i)=>c.style.background=st.px[i]<0?'':COLS[st.px[i]]);}
-function hit(e){const r=g.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*16),y=Math.floor((e.clientY-r.top)/r.height*16);if(x<0||y<0||x>15||y>15)return;const i=y*16+x;if(st.px[i]!==cur){st.px[i]=cur;cells[i].style.background=cur<0?'':COLS[cur];}}
-g.addEventListener('pointerdown',e=>{down=true;hist.push(st.px.slice());if(hist.length>40)hist.shift();g.setPointerCapture(e.pointerId);hit(e);});
-g.addEventListener('pointermove',e=>{if(down)hit(e);});
-const up=()=>{if(down){down=false;save();}};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
-$('undo').addEventListener('click',()=>{if(hist.length){st.px=hist.pop();draw();save();}});
-$('clr').addEventListener('click',()=>{hist.push(st.px.slice());st.px.fill(-1);draw();save();});
-draw();
 
 /* texto e downloads */
 function veic(){return st.v==='Outro'?(st.vo.trim()||'Outro'):st.v;}
-function text(){const t='MINHA CORRIDA\n\nNome: '+(st.nome.trim()||'—')+'\nQuem corre: '+(veic()||'—')+'\nPor onde: '+(st.onde.trim()||'—')+'\nO que atrapalha: '+(st.atr.trim()||'—')+'\n\nProgramação para Jogos · Mês 4 · Aula 1';$('out').textContent=t;return t;}
+function text(){const t='MINHA CORRIDA\n\nNome: '+(st.nome.trim()||'—')+'\nQuem corre: '+(veic()||'—')+'\nPor onde: '+(st.onde.trim()||'—')+'\nO que atrapalha: '+(st.atr.trim()||'—')+'\nMeu veículo: '+(st.vis.trim()||'—')+'\n\nProgramação para Jogos · Mês 4 · Aula 1';$('out').textContent=t;return t;}
 const msg=(m,ok)=>{$('msg').textContent=m;$('msg').className='msg'+(ok?' ok':'');};
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 $('dl-txt').addEventListener('click',()=>{dl(new Blob([text()],{type:'text/plain;charset=utf-8'}),'minha-corrida.txt');msg('Baixado: minha-corrida.txt',true);});
-$('dl-png').addEventListener('click',()=>{const cv=document.createElement('canvas');cv.width=cv.height=16;const x=cv.getContext('2d');st.px.forEach((p,i)=>{if(p>=0){x.fillStyle=COLS[p];x.fillRect(i%16,Math.floor(i/16),1,1);}});cv.toBlob(b=>{if(b){dl(b,'meu-veiculo.png');msg('Baixado: meu-veiculo.png (16 × 16, pronto para o GDevelop)',true);}});});
 $('copy').addEventListener('click',()=>{const t=text();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Texto copiado.',true)).catch(()=>msg('Não deu para copiar. Selecione o texto abaixo.'));});
 $('print').addEventListener('click',()=>window.print());
 $('wipe').addEventListener('click',function(){if(this.dataset.sure!=='1'){this.dataset.sure='1';this.textContent='Clique de novo para apagar';setTimeout(()=>{this.dataset.sure='';this.textContent='Apagar tudo';},3000);return;}
-  st={v:'',vo:'',onde:'',atr:'',nome:'',px:Array(256).fill(-1)};hist=[];['veic-outro','onde','atrapalha','nome'].forEach(id=>$(id).value='');paintV();draw();save();this.dataset.sure='';this.textContent='Apagar tudo';msg('Ficha apagada.');});
+  st={v:'',vo:'',onde:'',atr:'',nome:'',vis:''};['veic-outro','onde','atrapalha','nome','veiculo'].forEach(id=>$(id).value='');paintV();save();this.dataset.sure='';this.textContent='Apagar tudo';msg('Ficha apagada.');});
 text();
 }
 </script>
