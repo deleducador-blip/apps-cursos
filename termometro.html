@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Termômetro · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#131722;--surface:#1e2436;--fg:#f4f5f8;--muted:#adb5c7;--line:#363f57;--c:#f6a65a;--ok:#5fd49a;--bad:#ff7a6b;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#f3f5fa;--surface:#fff;--fg:#151a2b;--muted:#4c556b;--line:#c9d0de;--c:#b5470d;--ok:#14804a;--bad:#c0392b;color-scheme:light}}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding:16px 16px 64px}
+main{max-width:860px;margin:0 auto;display:grid;gap:16px}
+header{padding:18px 2px 2px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+h1{font:900 clamp(44px,12vw,84px)/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;margin:8px 0}
+.lead{color:var(--muted);max-width:56ch}
+.box{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+.help{color:var(--muted);font-size:15px}
+.msg{font-weight:700;min-height:1.5em}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:700 17px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer;text-align:left}
+.btn.main{border-color:var(--c);background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.btn[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.btn:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs .btn{text-align:center;flex:1 1 180px}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--fg);outline-offset:2px}
+label.f{display:grid;gap:6px;font-weight:700}
+input[type=text]{font:500 20px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
+.q{font:800 clamp(24px,5vw,34px)/1.15 "Hanken Grotesk",sans-serif}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opts .btn{padding:14px 16px;font-size:18px;display:flex;gap:10px;align-items:center}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--fg)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--c);transition:width .3s}
+canvas{width:100%;height:auto;border-radius:12px;border:2px solid var(--line);background:#fff}
+input[type=file]{font:inherit;color:var(--fg);max-width:100%}
+footer{color:var(--muted);font-size:14px}
+</style></head><body>
+<main>
+<header><span class="tag">Informática Básica · Rede CUCA Mondubim</span>
+<h1>Termômetro</h1>
+<p class="lead">Nove tarefas, uma de cada vez. Escolha a opção que é a sua hoje. Não tem nota, nem certo ou errado, nem ranking. No fim você baixa seu cartão como imagem e guarda.</p></header>
+
+<section class="box">
+<div class="tabs" role="group" aria-label="Qual termômetro"><button class="btn" id="tabE" type="button" aria-pressed="true">Termômetro de entrada</button><button class="btn" id="tabS" type="button" aria-pressed="false">Termômetro de saída</button></div>
+<p class="help" id="modoHelp"></p>
+<label class="f">Seu nome (vai aparecer só na imagem do seu cartão)<input type="text" id="nome" maxlength="40" autocomplete="off" placeholder="Digite seu nome"></label>
+<div id="loadBox" hidden class="box" style="background:var(--bg)">
+ <label class="f">Seu cartão de entrada (a imagem PNG que você baixou no 1º dia)<input type="file" id="file" accept="image/png"></label>
+ <p class="help" id="loadMsg">Opcional: carregue o cartão para o app mostrar sua comparação. Se não tiver, faça o de saída mesmo assim.</p>
+</div>
+</section>
+
+<section class="box" id="quest">
+ <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+ <p class="help" id="count"></p>
+ <p class="q" id="q"></p>
+ <div class="opts" id="opts" role="group" aria-label="Opções"></div>
+ <div class="row"><button class="btn" id="prev" type="button">Voltar</button><button class="btn" id="skip" type="button">Pular</button></div>
+</section>
+
+<section class="box" id="end" hidden>
+ <p class="msg" id="sumMsg"></p>
+ <canvas id="cv" role="img" aria-label="Prévia do seu cartão"></canvas>
+ <div class="row"><button class="btn main" id="dl" type="button">Baixar meu cartão (PNG)</button><button class="btn" id="redo" type="button">Refazer</button></div>
+ <p class="msg" id="msg" role="status" aria-live="polite"></p>
+ <p class="help">Guarde a imagem na sua pasta ou no seu celular. O nome fica só nela. Este app não envia nada para a internet.</p>
+</section>
+<footer>Dica: no celular, se o download não abrir, pressione e segure a imagem para salvar, ou tire uma foto da tela.</footer>
+</main>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var TASKS=["Ligar e desligar o computador","Usar o mouse: clicar, arrastar, botão direito","Digitar um texto no teclado","Salvar um arquivo e achar de novo","Escrever e formatar um currículo","Fazer uma conta numa planilha","Pesquisar uma informação na internet","Mandar um e-mail com um arquivo anexo","Perceber que uma mensagem é golpe"];
+var OPT=["Faço sozinho no computador","Faço no celular, ainda não no PC","Faço com ajuda","Ainda não faço"];
+var COR=["#2fa77a","#3b82d6","#e0a21a","#e0584a"];
+var modo="entrada",ans=[],i=0,done=false,ent=null;
+function blank(){return TASKS.map(function(){return null})}
+function key(){return "cuca.termometro.v2."+modo}
+function load(){ans=blank();try{var s=JSON.parse(localStorage.getItem(key())||"null");if(s&&Array.isArray(s.a)&&s.a.length===TASKS.length&&s.a.every(function(x){return x===null||(x>=0&&x<4)}))ans=s.a}catch(e){}}
+function store(){try{localStorage.setItem(key(),JSON.stringify({a:ans}))}catch(e){}}
+function first(){for(var k=0;k<ans.length;k++)if(ans[k]===null)return k;return -1}
+function setModo(m){
+  modo=m;ent=m==="saida"?ent:null;
+  $("#tabE").setAttribute("aria-pressed",m==="entrada");$("#tabS").setAttribute("aria-pressed",m==="saida");
+  $("#loadBox").hidden=m!=="saida";
+  $("#modoHelp").textContent=m==="entrada"?"Faça no primeiro dia. Responda como você está hoje, antes do curso.":"Faça no último dia. Responda como você está agora, e depois compare com o seu cartão de entrada.";
+  load();var f=first();done=f===-1;i=done?0:f;view();
+}
+function view(){
+  $("#quest").hidden=done;$("#end").hidden=!done;
+  if(done){draw();return}
+  $("#q").textContent=TASKS[i];$("#count").textContent="Tarefa "+(i+1)+" de "+TASKS.length;$("#prog").style.width=(i/TASKS.length*100)+"%";
+  var o=$("#opts");o.innerHTML="";
+  OPT.forEach(function(t,k){var b=document.createElement("button");b.type="button";b.className="btn";b.setAttribute("aria-pressed",ans[i]===k);
+    b.innerHTML='<span class="dot" style="background:'+COR[k]+'"></span>';b.appendChild(document.createTextNode(t));
+    b.addEventListener("click",function(){ans[i]=k;store();next()});o.appendChild(b)});
+}
+function next(){if(i<TASKS.length-1){i++}else{done=true}view()}
+$("#skip").addEventListener("click",next);
+$("#prev").addEventListener("click",function(){if(i>0){i--;view()}});
+$("#redo").addEventListener("click",function(){ans=blank();store();i=0;done=false;$("#msg").textContent="";view()});
+$("#tabE").addEventListener("click",function(){setModo("entrada")});
+$("#tabS").addEventListener("click",function(){setModo("saida")});
+$("#nome").addEventListener("input",function(){if(done)draw()});
+
+/* ---------- PNG: desenho ---------- */
+function level(a){return a===null?null:3-a}
+function nm(){return $("#nome").value.trim()}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fit(c,t,w){while(c.measureText(t).width>w&&t.length>4)t=t.slice(0,-2);return t}
+function draw(){
+  var cmp=modo==="saida"&&ent&&ent.a&&ent.a.length===TASKS.length,W=1080,rowH=cmp?128:100,H=300+rowH*TASKS.length+110,cv=$("#cv"),c=cv.getContext("2d");
+  cv.width=W;cv.height=H;
+  var F=function(w,s,fam){return w+" "+s+"px "+(fam||'"Hanken Grotesk",system-ui,sans-serif')};
+  c.fillStyle="#fff";c.fillRect(0,0,W,H);
+  c.fillStyle="#f6a65a";c.fillRect(0,0,W,16);
+  c.fillStyle="#6b7494";c.font=F(500,22,'"JetBrains Mono",monospace');c.fillText("INFORMÁTICA BÁSICA · REDE CUCA MONDUBIM",50,70);
+  c.fillStyle="#151a2b";c.font=F(900,72,'"Big Shoulders Display",Impact,sans-serif');
+  c.fillText(modo==="entrada"?"TERMÔMETRO DE ENTRADA":"TERMÔMETRO DE SAÍDA",50,140);
+  c.font=F(800,48);var n=nm()||"(nome)";c.fillText(fit(c,n,W-100),50,208);
+  c.fillStyle="#4c556b";c.font=F(400,26);c.fillText("Dia: "+new Date().toLocaleDateString("pt-BR")+(cmp&&ent.d?"   ·   Entrada: "+ent.d:""),50,252);
+  var up=0;
+  TASKS.forEach(function(t,k){
+    var y=290+k*rowH;c.fillStyle="#e3e7f2";c.fillRect(50,y,W-100,2);
+    c.fillStyle="#151a2b";c.font=F(700,30);c.fillText(fit(c,(k+1)+". "+t,W-100),50,y+42);
+    var a=ans[k],pillY=y+60;
+    function pill(x,w,idx,pre){
+      var col=idx===null?"#9aa3b8":COR[idx],txt=idx===null?"não respondi":OPT[idx];
+      c.fillStyle=col;rr(c,x,pillY,w,44,22);c.fill();
+      c.fillStyle="#10131c";c.font=F(700,cmp?19:22);c.fillText(fit(c,(pre?pre+": ":"")+txt,w-28),x+16,pillY+30);
+    }
+    if(cmp){
+      var e=ent.a[k];pill(50,460,e===undefined?null:e,"Entrada");pill(560,470,a,"Saída");
+      var le=level(e===undefined?null:e),ls=level(a),s="",col="#4c556b";
+      if(le!==null&&ls!==null){if(ls>le){s="▲ avançou";up++;col="#14804a"}else if(ls===le){s="= no mesmo ponto"}else{s="▼ outro olhar"}}
+      c.fillStyle=col;c.font=F(700,22);c.fillText(s,50,y+122);
+    }else{pill(50,W-100,a,"")}
+  });
+  var by=290+rowH*TASKS.length+40;c.fillStyle="#4c556b";c.font=F(400,24);
+  if(cmp){c.fillStyle="#14804a";c.font=F(800,30);c.fillText("Você avançou em "+up+" de "+TASKS.length+" tarefas.",50,by+10)}
+  else{c.fillText(modo==="entrada"?"Guarde este cartão. No último dia você responde de novo e compara com você mesmo.":"Cartão de saída guardado. Parabéns pelo caminho.",50,by+10)}
+  c.fillStyle="#9aa3b8";c.font=F(400,20);c.fillText("Sem nota. Sem ranking. Só você com você.",50,by+52);
+  $("#sumMsg").textContent=cmp?"Comparação pronta: você avançou em "+up+" de "+TASKS.length+" tarefas.":modo==="entrada"?"Pronto! Digite seu nome e baixe o cartão.":"Pronto! Digite seu nome e baixe o cartão. Carregue o de entrada lá em cima para comparar.";
+}
+
+/* ---------- PNG: salvar com dados dentro (tEXt) ---------- */
+var CRC=(function(){var t=[],n,k,c;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc(b){var c=0xFFFFFFFF;for(var k=0;k<b.length;k++)c=CRC[(c^b[k])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function u32(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]}
+function textChunk(kw,txt){var d=[],k;for(k=0;k<kw.length;k++)d.push(kw.charCodeAt(k));d.push(0);for(k=0;k<txt.length;k++)d.push(txt.charCodeAt(k)&255);
+  var body=[116,69,88,116].concat(d);return new Uint8Array(u32(d.length).concat(body,u32(crc(new Uint8Array(body)))))}
+function payload(){return btoa(encodeURIComponent(JSON.stringify({m:modo,n:nm(),d:new Date().toLocaleDateString("pt-BR"),a:ans})))}
+function withData(buf){
+  var b=new Uint8Array(buf),end=b.length-12,ch=textChunk("cucatermometro",payload()),out=new Uint8Array(b.length+ch.length);
+  out.set(b.subarray(0,end),0);out.set(ch,end);out.set(b.subarray(end),end+ch.length);return out}
+$("#dl").addEventListener("click",function(){
+  var msg=$("#msg");if(!nm()){msg.className="msg bad";msg.textContent="Digite seu nome lá em cima para ele aparecer na imagem.";$("#nome").focus();return}
+  draw();
+  $("#cv").toBlob(function(bl){
+    if(!bl){msg.className="msg bad";msg.textContent="Não consegui criar a imagem. Tire uma foto da tela.";return}
+    bl.arrayBuffer().then(function(buf){
+      var out=new Blob([withData(buf)],{type:"image/png"}),a=document.createElement("a"),safe=nm().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"aluno";
+      a.href=URL.createObjectURL(out);a.download="termometro-"+modo+"-"+safe+".png";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      msg.className="msg ok";msg.textContent="Cartão baixado. Procure em Downloads e guarde na sua pasta."});
+  },"image/png");
+});
+
+/* ---------- carregar cartão de entrada ---------- */
+function readData(buf){
+  var b=new Uint8Array(buf),p=8,dv=new DataView(buf);
+  if(b.length<20||b[1]!==80)return null;
+  while(p+12<=b.length){
+    var len=dv.getUint32(p),type=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]);
+    if(type==="tEXt"){var s="",k;for(k=p+8;k<p+8+len;k++)s+=String.fromCharCode(b[k]);
+      if(s.indexOf("cucatermometro\0")===0){try{return JSON.parse(decodeURIComponent(atob(s.slice(15))))}catch(e){return null}}}
+    if(type==="IEND")break;p+=12+len}
+  return null}
+$("#file").addEventListener("change",function(){
+  var f=this.files&&this.files[0],lm=$("#loadMsg");if(!f)return;
+  var r=new FileReader();r.onload=function(){
+    var d=readData(r.result);
+    if(!d||d.m!=="entrada"||!Array.isArray(d.a)||d.a.length!==TASKS.length){ent=null;lm.className="help";lm.textContent="Esse arquivo não parece ser um cartão de entrada deste app. Escolha o PNG que você baixou no primeiro dia.";if(done)draw();return}
+    ent=d;lm.textContent="Cartão de entrada de "+(d.n||"aluno")+" carregado ("+(d.d||"sem data")+").";
+    if(!nm()&&d.n)$("#nome").value=d.n;
+    if(done)draw()};
+  r.readAsArrayBuffer(f)});
+
+setModo((location.search.indexOf("modo=saida")>-1)?"saida":"entrada");
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(done)draw()});
+})();
+</script>
+</body></html>

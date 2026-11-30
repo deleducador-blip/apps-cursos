@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Monte o Setup · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#131722;--surface:#1e2436;--fg:#f4f5f8;--muted:#adb5c7;--line:#363f57;--c:#f6a65a;--ok:#5fd49a;--bad:#ff7a6b;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#f3f5fa;--surface:#fff;--fg:#151a2b;--muted:#4c556b;--line:#c9d0de;--c:#b5470d;--ok:#14804a;--bad:#c0392b;color-scheme:light}}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding:16px 16px 64px}
+main{max-width:1000px;margin:0 auto;display:grid;gap:16px}
+header{padding:18px 2px 2px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+h1{font:900 clamp(44px,12vw,84px)/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;margin:8px 0}
+.lead{color:var(--muted);max-width:52ch}
+.box{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
+.help{color:var(--muted);font-size:15px}
+.msg{font-weight:700;min-height:1.5em}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:700 17px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer}
+.btn.main{border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,var(--bg))}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.scene{width:100%;height:auto;display:block;border-radius:14px;background:#cfe0ff;touch-action:none}
+.scene text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.slot rect.box1{fill:rgba(255,255,255,.35);stroke:#6b7494;stroke-width:3;stroke-dasharray:9 7;rx:12}
+.slot text{fill:#3b4466;font-size:15px;font-weight:700;text-anchor:middle}
+.slot.hot rect.box1{stroke:#f08a24;fill:rgba(246,166,90,.35);stroke-width:4}
+.slot{cursor:pointer}
+.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .9s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.screen{transition:opacity .5s}
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.tray{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.tray{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{font:inherit;color:var(--fg);background:var(--bg);border:3px solid var(--line);border-radius:14px;padding:8px 8px 10px;display:grid;gap:4px;justify-items:center;text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.card svg{width:100%;max-width:120px;height:64px;pointer-events:none}
+.card b{font-size:17px}.card span{font-size:13px;color:var(--muted);line-height:1.2}
+.card.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+.card.done{opacity:.4;cursor:default}
+.card.done b::after{content:" ✓";color:var(--ok)}
+.card.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ghost{position:fixed;z-index:20;pointer-events:none;width:120px;transform:translate(-50%,-50%) rotate(-4deg);filter:drop-shadow(0 8px 10px #0007)}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.legend span{border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;color:#10131c}
+footer{color:var(--muted);font-size:14px}
+@media(prefers-reduced-motion:reduce){.pop,.draw,.card.shake{animation:none}.draw{stroke-dashoffset:0}}
+</style></head><body>
+<main>
+<header><span class="tag">Informática Básica · Aula 1</span>
+<h1>Monte o Setup</h1>
+<p class="lead">Monte a mesinha de trabalho: leve cada peça ao seu lugar. Arraste com o mouse ou toque na peça e depois no lugar. Errar não custa nada.</p></header>
+
+<section class="box">
+<svg class="scene" id="scene" viewBox="0 0 900 520" role="img" aria-label="Mesa de trabalho para montar o computador">
+<defs>
+ <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff"/><stop offset="1" stop-color="#eef3ff"/></linearGradient>
+ <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6b87a"/><stop offset="1" stop-color="#cf9a5c"/></linearGradient>
+ <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fc6e0"/><stop offset="1" stop-color="#7a6bff"/></linearGradient>
+</defs>
+<rect width="900" height="440" fill="url(#wall)"/>
+<rect y="440" width="900" height="80" fill="#c9b08c"/>
+<rect y="436" width="900" height="8" fill="#a98f68"/>
+<!-- decoração: quadro, relógio, planta -->
+<rect x="60" y="50" width="130" height="150" rx="8" fill="#fff" stroke="#8c96b8" stroke-width="4"/>
+<rect x="76" y="66" width="98" height="70" rx="4" fill="#f6a65a"/><circle cx="150" cy="90" r="14" fill="#ffe08a"/><path d="M76 136 L110 98 L135 124 L152 108 L174 136Z" fill="#2fa77a"/>
+<rect x="80" y="150" width="90" height="8" rx="4" fill="#c5cbe0"/><rect x="80" y="166" width="60" height="8" rx="4" fill="#c5cbe0"/>
+<circle cx="470" cy="76" r="40" fill="#fff" stroke="#8c96b8" stroke-width="5"/><path d="M470 76 V50 M470 76 L490 85" stroke="#3b4466" stroke-width="5" stroke-linecap="round"/><circle cx="470" cy="76" r="4" fill="#3b4466"/>
+<g transform="translate(110,262)"><path d="M12 68 H48 L42 98 H18Z" fill="#c8553d"/><path d="M30 68 C22 40 6 36 4 12 C20 20 30 36 30 68Z" fill="#35b36f"/><path d="M30 68 C34 38 52 30 58 8 C40 16 32 40 30 68Z" fill="#2a9a5d"/><path d="M30 68 C30 44 30 30 30 6 C26 28 28 44 30 68Z" fill="#48c985"/></g>
+<!-- tomada -->
+<g><rect x="826" y="272" width="44" height="64" rx="8" fill="#fff" stroke="#8c96b8" stroke-width="3"/><rect x="840" y="288" width="5" height="14" rx="2" fill="#3b4466"/><rect x="853" y="288" width="5" height="14" rx="2" fill="#3b4466"/><circle cx="848" cy="318" r="4" fill="#3b4466"/></g>
+<!-- mesa -->
+<rect x="62" y="436" width="20" height="74" fill="#a8743a"/><rect x="818" y="436" width="20" height="74" fill="#a8743a"/>
+<path d="M90 330 H810 L870 415 H30Z" fill="url(#wood)"/>
+<path d="M120 345 H760 M100 365 H790 M70 392 H830" stroke="#d6a56a" stroke-width="2" fill="none" opacity=".6"/>
+<rect x="30" y="415" width="840" height="26" rx="4" fill="#b9803f"/>
+<rect x="400" y="422" width="100" height="10" rx="5" fill="#8d5f2a"/>
+<g id="slots"></g>
+<g id="placed"></g>
+<g id="cables"></g>
+<g id="badges"></g>
+</svg>
+<p class="msg" id="msg" role="status" aria-live="polite">Escolha uma peça lá embaixo.</p>
+<div class="legend" id="legend" hidden></div>
+<div class="row"><button class="btn main" id="power" type="button" disabled>Ligar o computador</button><button class="btn" id="reset" type="button">Recomeçar</button><span class="help" id="count"></span></div>
+</section>
+
+<section class="box"><div class="tray" id="tray" role="group" aria-label="Peças"></div>
+<p class="help">Dica: o gabinete é a caixa onde o computador trabalha. O monitor mostra o resultado. Teclado e mouse mandam as suas ordens.</p></section>
+
+<footer>Este app funciona no seu aparelho e não envia nada para a internet. Não guarda nada.</footer>
+</main>
+<noscript><p style="padding:16px">Este app precisa de JavaScript ligado no navegador.</p></noscript>
+<script>
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+var $=function(s){return document.querySelector(s)};
+function keys(){var s="",x,i,r;
+  for(r=0;r<2;r++){for(i=0;i<(r?13:14);i++){x=9+i*15.5+(r?7:0);s+='<rect x="'+x+'" y="'+(6+r*11)+'" width="12" height="8" rx="2" fill="#fff3e2"/>'}}
+  s+='<rect x="24" y="28" width="22" height="9" rx="2" fill="#fff3e2"/><rect x="52" y="28" width="124" height="9" rx="2" fill="#fff3e2"/><rect x="182" y="28" width="22" height="9" rx="2" fill="#fff3e2"/>';return s}
+var ART={
+ mon:{w:240,h:180,svg:'<rect width="240" height="140" rx="12" fill="#2b3350"/><rect x="10" y="10" width="220" height="120" rx="5" fill="#0d1428"/><g class="screen" opacity="0"><rect x="10" y="10" width="220" height="120" rx="5" fill="url(#scr)"/><rect x="24" y="24" width="30" height="30" rx="7" fill="#ffe08a"/><rect x="66" y="24" width="30" height="30" rx="7" fill="#ff8a7a"/><rect x="24" y="66" width="30" height="30" rx="7" fill="#7be3b0"/><rect x="10" y="112" width="220" height="18" fill="#10163a" opacity=".85"/><circle cx="24" cy="121" r="5" fill="#fff"/><rect x="190" y="117" width="30" height="8" rx="4" fill="#9aa3d6"/><path d="M150 70 L150 100 L158 94 L164 106 L170 103 L164 91 L174 91Z" fill="#fff" stroke="#10163a" stroke-width="2"/></g><rect x="106" y="140" width="28" height="24" fill="#8b93ad"/><rect x="66" y="162" width="108" height="14" rx="7" fill="#a6aec7"/>'},
+ gab:{w:110,h:170,svg:'<rect width="110" height="170" rx="12" fill="#5b4b8a"/><rect x="10" y="10" width="90" height="150" rx="8" fill="#6d5ca3"/><rect x="22" y="26" width="66" height="9" rx="3" fill="#2b2250"/><rect x="22" y="42" width="66" height="9" rx="3" fill="#2b2250"/><path d="M24 70 H86 M24 78 H86 M24 86 H86" stroke="#4a3b78" stroke-width="3"/><circle cx="55" cy="122" r="12" fill="#2b2250" stroke="#cbb8ff" stroke-width="3"/><circle class="led" cx="55" cy="148" r="5" fill="#555"/>'},
+ tec:{w:230,h:44,svg:'<rect width="230" height="44" rx="8" fill="#f6a65a"/>'+keys()},
+ mou:{w:36,h:46,svg:'<rect width="36" height="46" rx="18" fill="#5fd49a"/><path d="M18 0 V20 M0 20 H36" stroke="#2a8a5c" stroke-width="2.5"/><rect x="15" y="6" width="6" height="11" rx="3" fill="#1d6b46"/>'},
+ cab:{w:170,h:70,svg:'<path d="M8 50 C 34 0, 56 80, 84 36 S 128 6, 160 40" stroke="#4fc6e0" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M8 34 C 40 70, 60 10, 92 50 S 130 66, 162 22" stroke="#ff7a6b" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M12 62 C 50 40, 80 66, 110 30 S 140 20, 160 56" stroke="#f6d65a" stroke-width="9" fill="none" stroke-linecap="round"/>'}
+};
+var P=[
+ {id:"mon",nome:"Monitor",dica:"Mostra a imagem",papel:"SAÍDA",cor:"#4fc6e0",x:280,y:150,slot:[270,140,260,196]},
+ {id:"gab",nome:"Gabinete",dica:"Onde o computador trabalha",papel:"PROCESSA",cor:"#b59cff",x:620,y:160,slot:[608,150,134,184]},
+ {id:"tec",nome:"Teclado",dica:"Você escreve aqui",papel:"ENTRADA",cor:"#f6a65a",x:300,y:352,slot:[290,344,250,58]},
+ {id:"mou",nome:"Mouse",dica:"Você aponta e clica",papel:"ENTRADA",cor:"#5fd49a",x:566,y:356,slot:[552,346,64,62]},
+ {id:"cab",nome:"Cabos",dica:"Ligam tudo",papel:"LIGAM TUDO",cor:"#ff7a6b",x:62,y:346,slot:[54,338,186,78]}
+];
+var CABLES=[
+ {id:"img",nome:"cabo de imagem",cor:"#2aa6c4",d:"M400 332 C 440 380, 570 380, 620 300",need:["mon","gab"]},
+ {id:"pow",nome:"cabo de energia",cor:"#e8503d",d:"M740 330 C 790 350, 830 340, 846 322",need:["gab"]},
+ {id:"usbt",nome:"cabo do teclado",cor:"#d9b42a",d:"M420 352 C 470 326, 560 320, 620 318",need:["tec","gab"]},
+ {id:"usbm",nome:"cabo do mouse",cor:"#1d9b66",d:"M584 356 C 596 340, 604 332, 622 328",need:["mou","gab"]}
+];
+function el(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e}
+function icon(id){var a=ART[id];return '<svg viewBox="0 0 '+a.w+' '+a.h+'" aria-hidden="true">'+a.svg+'</svg>'}
+var placed={},sel=null,on=false,msg=$("#msg"),slotsG=$("#slots"),placedG=$("#placed"),cablesG=$("#cables"),badgesG=$("#badges");
+function say(t,c){msg.textContent=t;msg.className="msg"+(c?" "+c:"")}
+
+/* lugares e bandeja */
+P.forEach(function(p){
+  var g=el("g",{"class":"slot","data-slot":p.id}),s=p.slot;
+  g.appendChild(el("rect",{"class":"box1",x:s[0],y:s[1],width:s[2],height:s[3]}));
+  var t=el("text",{x:s[0]+s[2]/2,y:s[1]+s[3]/2+5});t.textContent=p.nome+" aqui";g.appendChild(t);
+  g.addEventListener("click",function(){tryPlace(p.id)});slotsG.appendChild(g);
+  var b=document.createElement("button");b.type="button";b.className="card";b.dataset.p=p.id;
+  b.innerHTML=icon(p.id)+"<b>"+p.nome+"</b><span>"+p.dica+"</span>";
+  $("#tray").appendChild(b);bind(b,p.id)});
+
+function select(id){
+  sel=id;document.querySelectorAll(".card").forEach(function(c){c.classList.toggle("sel",c.dataset.p===id)});
+  document.querySelectorAll(".slot").forEach(function(s){s.classList.toggle("hot",s.dataset.slot===id&&!placed[id])});
+  if(id)say("Agora toque no lugar do "+name(id).toLowerCase()+" na mesa.")
+}
+function name(id){return P.filter(function(p){return p.id===id})[0].nome}
+function tryPlace(id){
+  if(!sel){say("Primeiro escolha uma peça lá embaixo.","bad");return}
+  if(sel!==id){say("Esse lugar é de outra peça. Pense: o que a peça faz?","bad");var c=document.querySelector('.card[data-p="'+sel+'"]');c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");return}
+  place(id);
+}
+function place(id){
+  var p=P.filter(function(x){return x.id===id})[0],a=ART[id];
+  if(placed[id])return;placed[id]=1;
+  var g=el("g",{transform:"translate("+p.x+","+p.y+")"});var h=el("g",{"class":"pop"});h.innerHTML=a.svg;g.appendChild(h);g.id="pc-"+id;placedG.appendChild(g);
+  document.querySelector('.slot[data-slot="'+id+'"]').style.display="none";
+  var card=document.querySelector('.card[data-p="'+id+'"]');card.classList.add("done");card.classList.remove("sel");
+  if(id!=="cab"){badge(p)}
+  sel=null;document.querySelectorAll(".slot").forEach(function(s){s.classList.remove("hot")});
+  cables();if(placed.cab){var cg=$("#pc-cab");if(cg)cg.style.opacity=".0"}update();
+  say(id==="mon"?"Monitor no lugar: ele mostra a imagem.":id==="gab"?"Gabinete no lugar: é onde o computador pensa.":id==="tec"?"Teclado no lugar: você escreve com ele.":id==="mou"?"Mouse no lugar: você aponta e clica.":"Cabos no lugar: ligam tudo e levam energia.","ok");
+}
+function badge(p){
+  var w=p.papel.length*9+22,cx=p.x+ART[p.id].w/2,y=p.id==="tec"||p.id==="mou"?p.y+ART[p.id].h+24:p.y-26;
+  var g=el("g",{"class":"pop"});g.appendChild(el("rect",{x:cx-w/2,y:y-16,width:w,height:22,rx:11,fill:p.cor}));
+  var t=el("text",{x:cx,y:y,"text-anchor":"middle","font-size":13,"font-weight":800,fill:"#10131c"});t.textContent=p.papel;g.appendChild(t);badgesG.appendChild(g);
+}
+function cables(){
+  cablesG.innerHTML="";
+  if(!placed.cab)return;
+  var shown=[];
+  CABLES.forEach(function(c){
+    if(!c.need.every(function(n){return placed[n]}))return;
+    var path=el("path",{d:c.d,fill:"none",stroke:c.cor,"stroke-width":6,"stroke-linecap":"round"});
+    cablesG.appendChild(path);var len=Math.ceil(path.getTotalLength());path.style.setProperty("--len",len);path.setAttribute("class","draw");shown.push(c)});
+  var lg=$("#legend");lg.hidden=!shown.length;lg.innerHTML="";
+  shown.forEach(function(c){var s=document.createElement("span");s.style.background=c.cor;s.textContent=c.nome;lg.appendChild(s)});
+}
+function update(){
+  var n=Object.keys(placed).length;$("#count").textContent="Peças no lugar: "+n+" de "+P.length;
+  $("#power").disabled=n<P.length;
+  if(n===P.length){say("Tudo no lugar! Agora é só ligar o computador.","ok")}
+}
+$("#power").addEventListener("click",function(){
+  on=!on;var s=document.querySelector("#pc-mon .screen"),led=document.querySelector("#pc-gab .led");
+  s.setAttribute("opacity",on?"1":"0");led.setAttribute("fill",on?"#5dff9f":"#555");
+  this.textContent=on?"Desligar o computador":"Ligar o computador";
+  say(on?"Ligou! O gabinete pensa, o monitor mostra, e você manda com o teclado e o mouse.":"Desligado. No computador de verdade, desligue sempre pelo Iniciar, sem puxar da tomada.","ok");
+});
+$("#reset").addEventListener("click",function(){
+  placed={};sel=null;on=false;placedG.innerHTML="";cablesG.innerHTML="";badgesG.innerHTML="";$("#legend").hidden=true;
+  document.querySelectorAll(".slot").forEach(function(s){s.style.display="";s.classList.remove("hot")});
+  document.querySelectorAll(".card").forEach(function(c){c.classList.remove("done","sel")});
+  $("#power").textContent="Ligar o computador";$("#power").disabled=true;$("#count").textContent="";say("Escolha uma peça lá embaixo.");
+});
+
+/* arrastar (mouse e toque) ou tocar na peça e depois no lugar */
+function bind(card,id){
+  var ghost=null,sx=0,sy=0,moved=false;
+  card.addEventListener("pointerdown",function(e){
+    if(placed[id]||e.button>0)return;sx=e.clientX;sy=e.clientY;moved=false;card.setPointerCapture(e.pointerId);
+    select(id);
+  });
+  card.addEventListener("pointermove",function(e){
+    if(!card.hasPointerCapture(e.pointerId)||placed[id])return;
+    if(!moved&&Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<8)return;
+    moved=true;
+    if(!ghost){ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=icon(id);document.body.appendChild(ghost)}
+    ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+  });
+  function end(e){
+    if(ghost){ghost.remove();ghost=null}
+    if(!moved)return;moved=false;
+    var t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest&&t.closest("[data-slot]");
+    if(s){tryPlace(s.getAttribute("data-slot"))}else{say("Solte a peça em um lugar tracejado da mesa.","bad")}
+  }
+  card.addEventListener("pointerup",end);
+  card.addEventListener("pointercancel",function(){if(ghost){ghost.remove();ghost=null}moved=false});
+}
+})();
+</script>
+</body></html>
