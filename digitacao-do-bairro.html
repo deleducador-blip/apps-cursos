@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Digitação do Bairro · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#131722;--surface:#1e2436;--fg:#f4f5f8;--muted:#adb5c7;--line:#363f57;--c:#5fd49a;--ok:#5fd49a;--bad:#ff7a6b;--warm:#f6a65a;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#f3f5fa;--surface:#fff;--fg:#151a2b;--muted:#4c556b;--line:#c9d0de;--c:#14804a;--ok:#14804a;--bad:#c0392b;--warm:#b5470d;color-scheme:light}}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding:16px 16px 64px}
+main{max-width:900px;margin:0 auto;display:grid;gap:18px}
+header{padding:20px 2px 4px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+h1{font:900 clamp(44px,12vw,84px)/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;margin:10px 0}
+h2{font:900 clamp(24px,6vw,34px)/1 "Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;color:var(--c)}
+.lead{color:var(--muted);max-width:50ch}
+.box{background:var(--surface);border:2px solid var(--line);border-left:10px solid var(--c);border-radius:16px;padding:16px 16px 18px;display:grid;gap:12px}
+.help{color:var(--muted);font-size:15px}
+.chips,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips button,.btn{font:700 16px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn{border-radius:10px}
+.chips button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.btn.main{border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,var(--bg))}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+input[type=text]{font:500 20px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+.target{font:500 clamp(22px,3.4vw,32px)/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-word;min-height:3em}
+.target span{border-radius:3px}
+.target .ok{color:var(--ok)}
+.target .bad{color:#fff;background:var(--bad)}
+.target .cur{background:color-mix(in srgb,var(--c) 40%,transparent);outline:2px solid var(--c)}
+.target .todo{color:var(--muted)}
+.msg{font-weight:700;min-height:1.5em}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.hint{color:var(--warm);font-weight:700;min-height:1.5em}
+.check{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:15px}
+.check input{width:20px;height:20px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.res div{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 14px}
+.res b{display:block;font:900 clamp(30px,7vw,44px)/1 "Big Shoulders Display",Impact,sans-serif;color:var(--c)}
+.res span{font-size:14px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--muted);font-weight:500}
+/* mapa do teclado */
+.kb{display:grid;gap:6px;overflow-x:auto;padding-bottom:4px}
+.kr{display:flex;gap:5px}
+.k{flex:1 1 0;min-width:34px;height:42px;border:2px solid var(--line);border-bottom-width:5px;border-radius:8px;background:var(--bg);display:grid;place-items:center;font:500 13px "JetBrains Mono",monospace;color:var(--muted);position:relative;line-height:1.1}
+.k i{font-style:normal;position:absolute;top:2px;left:5px;font-size:10px;opacity:.8}
+.k b{font-weight:500;font-size:15px;color:var(--fg)}
+.k.w15{flex:1.5 1 0}.k.w2{flex:2 1 0}.k.w25{flex:2.5 1 0}.k.w6{flex:6 1 0}
+.k.hit{border-color:var(--c);background:color-mix(in srgb,var(--c) 35%,var(--bg))}
+.k.next{border-color:var(--warm);box-shadow:0 0 0 3px var(--warm)}
+footer{color:var(--muted);font-size:14px}
+</style></head><body>
+<main>
+<header><span class="tag">Informática Básica · Aulas 1 a 4</span>
+<h1>Digitação do Bairro</h1>
+<p class="lead">Aqui o que conta é acertar, não correr. Cada pessoa se compara só com ela mesma. Ninguém vê o seu resultado.</p></header>
+
+<section class="box"><h2>O que você quer fazer?</h2>
+<div class="chips" id="modes" role="group" aria-label="Modo">
+ <button type="button" data-m="teste" aria-pressed="true">Teste com uma frase minha</button>
+ <button type="button" data-m="treino" aria-pressed="false">Treino de teclas</button>
+</div></section>
+
+<section class="box" id="setup-teste"><h2>1 · Sua frase</h2>
+<p class="help">Escreva uma frase que importa para você: um recado, um verso, o nome de alguém. De 8 a 100 letras. A frase não é guardada.</p>
+<input type="text" id="phrase" maxlength="100" autocomplete="off" spellcheck="false" aria-label="Sua frase">
+<div class="chips" id="which" role="group" aria-label="Qual teste">
+ <button type="button" data-t="t1" aria-pressed="true">Teste 1 · Aula 1</button>
+ <button type="button" data-t="t2" aria-pressed="false">Teste 2 · Aula 4</button>
+</div>
+<div class="row"><button class="btn main" id="usephrase" type="button">Começar o teste</button></div>
+<p class="msg" id="phmsg" role="status"></p></section>
+
+<section class="box" id="setup-treino" hidden><h2>1 · O que treinar</h2>
+<div class="chips" id="sets" role="group" aria-label="Conjunto de frases"></div>
+<div class="row"><button class="btn main" id="newphrase" type="button">Nova frase</button></div></section>
+
+<section class="box" id="play" hidden><h2 id="play-title">2 · Digite</h2>
+<div class="target" id="target" aria-label="Frase para digitar"></div>
+<input type="text" id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Digite aqui">
+<label class="check"><input type="checkbox" id="hints"> Mostrar a dica da próxima tecla</label>
+<p class="hint" id="hint" aria-live="polite"></p>
+<div id="result" hidden>
+ <div class="res" id="resgrid"></div>
+ <p class="msg" id="resmsg" role="status"></p>
+</div></section>
+
+<section class="box" id="saved" hidden><h2>Seus testes</h2>
+<table><thead><tr><th>Teste</th><th>Acertos</th><th>Palavras por minuto</th><th>Dia</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="help">Só você vê esta tabela. Ela fica neste navegador, neste computador.</p></section>
+
+<section class="box"><h2>Mapa do teclado</h2>
+<div class="kb" id="kb" aria-hidden="true"></div>
+<p class="help">Desenho de um teclado ABNT2. O seu pode ser um pouco diferente: confira as teclas no seu. A tecla que acende em laranja é a próxima.</p></section>
+
+<section class="box"><h2>Seus dados</h2>
+<p class="help">O app não pede o seu nome e não guarda o que você escreve. Só guarda os números dos seus testes (acertos, velocidade e dia), neste computador.</p>
+<div class="row"><button class="btn" id="wipe" type="button">Apagar dados deste computador</button></div></section>
+
+<footer>Este app funciona no seu aparelho e não envia nada para a internet.</footer>
+</main>
+<noscript><p style="padding:16px">Este app precisa de JavaScript ligado no navegador.</p></noscript>
+<script>
+(function(){
+"use strict";
+var KEY="cuca.digitacao-do-bairro.v1";
+var $=function(s){return document.querySelector(s)};
+var data={};
+try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&typeof j==="object")data=j}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+/* teclado ABNT2: [código, normal, com Shift, classe] */
+var ROWS=[
+ [["Backquote","'",'"'],["Digit1","1","!"],["Digit2","2","@"],["Digit3","3","#"],["Digit4","4","$"],["Digit5","5","%"],["Digit6","6","¨"],["Digit7","7","&"],["Digit8","8","*"],["Digit9","9","("],["Digit0","0",")"],["Minus","-","_"],["Equal","=","+"],["Backspace","Apagar","","w2"]],
+ [["Tab","Tab","","w15"],["KeyQ","q"],["KeyW","w"],["KeyE","e"],["KeyR","r"],["KeyT","t"],["KeyY","y"],["KeyU","u"],["KeyI","i"],["KeyO","o"],["KeyP","p"],["BracketLeft","´","`"],["BracketRight","[","{"]],
+ [["CapsLock","Caps","","w2"],["KeyA","a"],["KeyS","s"],["KeyD","d"],["KeyF","f"],["KeyG","g"],["KeyH","h"],["KeyJ","j"],["KeyK","k"],["KeyL","l"],["Semicolon","ç","Ç"],["Quote","~","^"],["Backslash","]","}"],["Enter","Enter","","w15"]],
+ [["ShiftLeft","Shift","","w15"],["IntlBackslash","\\","|"],["KeyZ","z"],["KeyX","x"],["KeyC","c"],["KeyV","v"],["KeyB","b"],["KeyN","n"],["KeyM","m"],["Comma",",","<"],["Period",".",">"],["Slash",";",":"],["IntlRo","/","?"],["ShiftRight","Shift","","w15"]],
+ [["Space","Espaço","","w6"]]
+];
+var kb=$("#kb"),keyEl={};
+ROWS.forEach(function(r){var row=el("div","kr");r.forEach(function(k){
+  var d=el("div","k"+(k[3]?" "+k[3]:""));
+  if(k[2]){d.appendChild(el("i","",k[2]))}
+  d.appendChild(el("b","",k[1].length===1&&/[a-z]/.test(k[1])?k[1].toUpperCase():k[1]));
+  keyEl[k[0]]=d;row.appendChild(d)});kb.appendChild(row)});
+
+/* de caractere para tecla(s) */
+var CH={};
+ROWS.forEach(function(r){r.forEach(function(k){
+  if(k[1].length===1&&/[a-z]/.test(k[1])){CH[k[1]]={c:k[0]};CH[k[1].toUpperCase()]={c:k[0],s:1}}
+  else{if(k[1].length===1)CH[k[1]]={c:k[0]};if(k[2]&&k[2].length===1)CH[k[2]]={c:k[0],s:1}}})});
+CH["ç"]={c:"Semicolon"};CH["Ç"]={c:"Semicolon",s:1};CH[" "]={c:"Space"};
+var ACC={"á":["BracketLeft",0,"a"],"é":["BracketLeft",0,"e"],"í":["BracketLeft",0,"i"],"ó":["BracketLeft",0,"o"],"ú":["BracketLeft",0,"u"],
+ "ã":["Quote",0,"a"],"õ":["Quote",0,"o"],"â":["Quote",1,"a"],"ê":["Quote",1,"e"],"ô":["Quote",1,"o"]};
+function keyFor(ch){
+  var lower=ch.toLowerCase();
+  if(ACC[lower]){var a=ACC[lower];return {c:a[0],s:a[1]||ch!==lower?1:0,acc:true,extra:a[2]}}
+  return CH[ch]||null;
+}
+function hintFor(ch){
+  var l=ch.toLowerCase();
+  if(ACC[l]){var m={BracketLeft:"a tecla ´ (ao lado do P)",Quote:ACC[l][1]?"Shift e a tecla ~ (ao lado do Ç)":"a tecla ~ (ao lado do Ç)"}[ACC[l][0]];
+    return "“"+ch+"”: aperte "+m+", solte, e depois aperte a letra "+ACC[l][2].toUpperCase()+(ch!==l?" com Shift":"")+"."}
+  if(l==="ç")return "“"+ch+"”: tecla Ç, à direita do L"+(ch!==l?", com Shift":"")+".";
+  if(ch===" ")return "Barra de espaço.";
+  if(ch==="@")return "“@”: Shift e a tecla 2.";
+  if(ch==="?")return "“?”: Shift e a tecla / (ao lado do Shift direito).";
+  if(ch===":")return "“:”: Shift e a tecla ; .";
+  if(ch==="!"||ch==="("||ch===")")return "“"+ch+"”: Shift e a tecla "+({"!":"1","(":"9",")":"0"}[ch])+".";
+  if(ch!==ch.toLowerCase())return "“"+ch+"”: segure Shift e aperte a letra.";
+  var k=CH[ch];if(k&&k.s)return "“"+ch+"”: segure Shift e aperte a tecla dela.";
+  return "Próxima: “"+ch+"”.";
+}
+function clearNext(){Object.keys(keyEl).forEach(function(c){keyEl[c].classList.remove("next")})}
+function showNext(ch){
+  clearNext();if(!ch)return;var k=keyFor(ch);if(!k)return;
+  keyEl[k.c].classList.add("next");if(k.s)["ShiftLeft","ShiftRight"].forEach(function(c){keyEl[c].classList.add("next")});
+}
+
+/* frases do treino */
+var SETS={
+ "Acentos":["Mondubim fica em Fortaleza, no Ceará.","Ação, emoção e coração: palavras com til e cedilha.","A água do poço é pura e não faz mal.","Você já pôs o café na mesa?","Até o próximo ônibus, a gente conversa.","O avô contou uma história de quinta-feira."],
+ "Maiúsculas (Shift)":["Ana, Bruno e Carla moram no Mondubim.","Rede CUCA, Fortaleza, Ceará, Brasil.","Maria Eduarda e João Pedro chegaram cedo.","O Windows abre o Word e o Excel.","Dona Lúcia faz bolo no Bom Jardim."],
+ "Ç, @ e ?":["Quem chegou primeiro? Eu cheguei!","Você quer um café? Eu quero!","Mande para joao@exemplo.com e maria@exemplo.com.","O endereço é nome@exemplo.com.br, certo?","Preciso do seu e-mail: aluno@exemplo.com."],
+ "Números e pontuação":["Hoje são 4 de dezembro, às 14h30.","Sala 2, mesa 15, máquina 07.","São 20 computadores: (7 a 10) pessoas por turma.","Tem 3 opções: A, B e C; escolha uma!","Chegamos às 14h e saímos às 16h30."]
+};
+var mode="teste",setName="Acentos",last="",target="",typed=$("#typed"),t0=0,finished=false,testSel="t1";
+
+/* telas */
+function show(id,on){$(id).hidden=!on}
+function setMode(m){
+  mode=m;document.querySelectorAll("#modes button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.m===m?"true":"false")});
+  show("#setup-teste",m==="teste");show("#setup-treino",m==="treino");show("#play",false);clearNext();
+  $("#hints").checked=m==="treino";
+  if(m==="treino")newPhrase();
+}
+document.querySelectorAll("#modes button").forEach(function(b){b.addEventListener("click",function(){setMode(b.dataset.m)})});
+document.querySelectorAll("#which button").forEach(function(b){b.addEventListener("click",function(){
+  testSel=b.dataset.t;document.querySelectorAll("#which button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")})})});
+var sbox=$("#sets");
+Object.keys(SETS).forEach(function(n){var b=el("button","",n);b.type="button";b.setAttribute("aria-pressed",n===setName?"true":"false");
+  b.addEventListener("click",function(){setName=n;Array.prototype.forEach.call(sbox.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});newPhrase()});sbox.appendChild(b)});
+function newPhrase(){var l=SETS[setName],p;do{p=l[Math.floor(Math.random()*l.length)]}while(p===last&&l.length>1);last=p;begin(p)}
+$("#newphrase").addEventListener("click",newPhrase);
+
+$("#usephrase").addEventListener("click",usePhrase);
+$("#phrase").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();usePhrase()}});
+function usePhrase(){
+  var p=$("#phrase").value.replace(/\s+/g," ").trim(),m=$("#phmsg");
+  if(p.length<8){m.textContent="Escreva pelo menos 8 letras.";m.className="msg bad";return}
+  m.textContent="";m.className="msg";begin(p);
+}
+
+/* digitação */
+function begin(text){
+  target=text;t0=0;finished=false;typed.value="";typed.disabled=false;
+  $("#play-title").textContent=mode==="teste"?"2 · Digite a sua frase":"2 · Digite";
+  show("#play",true);$("#result").hidden=true;render();typed.focus();
+  $("#play").scrollIntoView({block:"nearest"});
+}
+function render(){
+  var box=$("#target"),v=typed.value;box.innerHTML="";
+  for(var i=0;i<target.length;i++){
+    var s=el("span",i<v.length?(v[i]===target[i]?"ok":"bad"):(i===v.length?"cur":"todo"),target[i]);
+    box.appendChild(s)}
+  var nx=v.length<target.length?target[v.length]:null;
+  $("#hint").textContent=$("#hints").checked&&nx?hintFor(nx):"";
+  showNext($("#hints").checked?nx:null);
+}
+$("#hints").addEventListener("change",render);
+typed.addEventListener("paste",function(e){e.preventDefault()});
+typed.addEventListener("drop",function(e){e.preventDefault()});
+typed.addEventListener("input",function(){
+  if(finished)return;if(!t0&&typed.value.length)t0=Date.now();
+  render();if(typed.value.length>=target.length)done();
+});
+function done(){
+  finished=true;typed.disabled=true;clearNext();$("#hint").textContent="";
+  var v=typed.value,ok=0,bad={};
+  for(var i=0;i<target.length;i++){if(v[i]===target[i])ok++;else if(target[i]!==" ")bad[target[i].toLowerCase()]=1}
+  var sec=Math.max(1,(Date.now()-t0)/1000),prec=Math.round(100*ok/target.length),ppm=Math.round((ok/5)/(sec/60));
+  var g=$("#resgrid");g.innerHTML="";
+  [[prec+"%","de acertos"],[ppm,"palavras por minuto"],[Math.round(sec)+" s","de tempo"]].forEach(function(r){var d=el("div");d.appendChild(el("b","",String(r[0])));d.appendChild(el("span","",r[1]));g.appendChild(d)});
+  var keys=Object.keys(bad),m=$("#resmsg");
+  m.className="msg"+(prec>=95?" ok":"");
+  m.textContent=(prec>=95?"Muito bem! Quase tudo certo. ":prec>=80?"Bom caminho! ":"Isso é normal no começo. ")+(keys.length?"Teclas para treinar: "+keys.join("  ")+".":"Nenhuma tecla para treinar.");
+  show("#result",true);
+  if(mode==="teste"){
+    var which=testSel,had=!!data[which];data[which]={prec:prec,ppm:ppm,sec:Math.round(sec),dia:new Date().toLocaleDateString("pt-BR")};save();renderSaved();
+    m.textContent+=" Resultado guardado no "+(which==="t1"?"Teste 1":"Teste 2")+(had?" (substituiu o anterior).":".");
+  }
+  var again=$("#again");if(again)again.remove();
+  var row=el("div","row");row.id="again";
+  row.appendChild(mode==="treino"?btnEl("Outra frase",newPhrase,"main"):btnEl("Fazer de novo",function(){begin(target)}));
+  $("#result").appendChild(row);
+}
+function btnEl(t,fn,c){var b=el("button","btn"+(c?" "+c:""),t);b.type="button";b.addEventListener("click",fn);return b}
+
+/* teclas acendem */
+document.addEventListener("keydown",function(e){var k=keyEl[e.code];if(k)k.classList.add("hit")});
+document.addEventListener("keyup",function(e){var k=keyEl[e.code];if(k)k.classList.remove("hit")});
+typed.addEventListener("keydown",function(e){if(e.key==="Dead"&&$("#hints").checked)$("#hint").textContent="Agora aperte a letra que recebe o acento."});
+
+/* resultados guardados */
+function renderSaved(){
+  var rows=$("#rows");rows.innerHTML="";var any=false;
+  [["t1","Teste 1 · Aula 1"],["t2","Teste 2 · Aula 4"]].forEach(function(t){var d=data[t[0]];if(!d)return;any=true;
+    var tr=el("tr");[t[1],d.prec+"%",d.ppm,d.dia].forEach(function(x){tr.appendChild(el("td","",String(x)))});rows.appendChild(tr)});
+  show("#saved",any);
+  if(data.t1&&!data.t2){testSel="t2";document.querySelectorAll("#which button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.t==="t2"?"true":"false")})}
+}
+var ask=false;
+$("#wipe").addEventListener("click",function(){
+  var b=this;
+  if(!ask){ask=true;b.textContent="Clique de novo para apagar";setTimeout(function(){ask=false;b.textContent="Apagar dados deste computador"},4000);return}
+  try{localStorage.removeItem(KEY)}catch(e){}
+  data={};ask=false;b.textContent="Apagar dados deste computador";renderSaved();
+});
+renderSaved();
+})();
+</script>
+</body></html>
