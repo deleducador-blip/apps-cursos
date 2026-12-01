@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Simulador de Área de Trabalho e Pastas · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Simulador do Windows 11 para a Aula 3 (dezembro). Nada é guardado nem enviado: recarregar a página zera tudo. */
+:root{--bg:#0f1420;--surface:#1a2234;--fg:#f5f7fa;--muted:#b8c2d6;--line:#384561;--c:#38d6f0;--accent:#ff8a3d;--ok:#4ce094;--bad:#ff6b6b;--gold:#ffd166;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding:8px 14px 30px}
+main{max-width:1500px;margin:0 auto;display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-top:4px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+h1{font:900 clamp(30px,4.6vw,46px)/.95 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:6px 0 0}
+h1 span{color:var(--accent)}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes button,.mini{font:700 15px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 24%,var(--bg))}
+.mini[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.panel h2{font:900 30px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:var(--accent)}
+.now{font-size:21px;font-weight:700;line-height:1.3}
+.hint{color:var(--muted);font-size:15px}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok);transition:width .25s}
+ol.ms{list-style:none;padding:0;display:grid;gap:6px;font-size:15px}
+ol.ms li{display:flex;gap:8px;color:var(--muted)}
+ol.ms li b{min-width:22px;text-align:center;border-radius:6px;background:var(--bg);color:var(--muted)}
+ol.ms li.cur{color:var(--fg);font-weight:700}ol.ms li.cur b{background:var(--accent);color:#111}
+ol.ms li.done{color:var(--ok)}ol.ms li.done b{background:var(--ok);color:#111}
+.msg{font-weight:700;min-height:1.4em;color:var(--ok)}
+.btn{font:700 16px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 14px;min-height:46px;cursor:pointer}
+.btn.main{border-color:var(--accent);background:var(--accent);color:#111}
+.keys{display:flex;flex-wrap:wrap;gap:6px}.keys kbd{font:500 13px "JetBrains Mono",monospace;background:var(--bg);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:2px 7px}
+
+/* ===== tela do Windows (tema claro do Windows 11) ===== */
+.screen{position:relative;height:clamp(460px,72vh,780px);border-radius:12px;overflow:hidden;border:6px solid #05070c;background:radial-gradient(120% 90% at 70% 110%,#1a6fd8 0%,#2d8bf0 30%,#7ab7f7 62%,#cfe4fb 100%);font:400 14px/1.35 "Segoe UI",system-ui,sans-serif;color:#1b1b1b;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.screen *{font-family:inherit}
+.screen button:not(.dicon){color:#1b1b1b}
+.screen .xb.new{color:#fff}
+.screen .alert .ab button{color:#fff}
+.dicons{position:absolute;left:8px;top:8px;display:grid;gap:6px;grid-auto-flow:row}
+.dicon{width:86px;padding:6px 4px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);font-size:13px;text-align:center;cursor:default;border:1px solid transparent;background:none}
+.dicon:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3)}
+.dicon svg{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:52px;background:rgba(238,242,248,.92);backdrop-filter:blur(14px);border-top:1px solid rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;gap:4px;z-index:900}
+.tb{position:relative;width:46px;height:44px;border-radius:6px;border:0;background:none;display:grid;place-items:center;cursor:default}
+.tb:hover,.tb.act{background:rgba(255,255,255,.75)}
+.tb svg{width:28px;height:28px}
+.tb .run{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:6px;height:3px;border-radius:2px;background:#8a8a8a}
+.tb .run.focus{width:16px;background:#0067c0}
+.tb.alt{width:auto;padding:0 10px;font:600 13px "Segoe UI",system-ui,sans-serif;color:#1b1b1b;border:1px dashed #9aa}
+.clock{position:absolute;right:12px;bottom:0;height:52px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-size:12px;line-height:1.3}
+.start{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);width:min(560px,94%);background:rgba(243,246,250,.97);backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.1);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:20px 26px 0;z-index:950;display:flex;flex-direction:column;gap:14px;animation:up .14s ease-out}
+@keyframes up{from{transform:translate(-50%,14px);opacity:0}}
+.start input{width:100%;border:1px solid #ccc;border-bottom:2px solid #0067c0;border-radius:18px;padding:9px 16px;font-size:14px;background:#fff;color:#1b1b1b}
+.start h3{font-size:14px;font-weight:600}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.app{border:0;background:none;border-radius:6px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;cursor:default;color:#1b1b1b}
+.app:hover{background:rgba(0,0,0,.05)}
+.app svg{width:34px;height:34px}
+.sfoot{margin:0 -26px;padding:12px 26px;border-top:1px solid rgba(0,0,0,.08);background:rgba(0,0,0,.03);display:flex;justify-content:space-between;align-items:center;border-radius:0 0 10px 10px}
+.user{display:flex;align-items:center;gap:8px;font-size:13px}
+.user i{width:30px;height:30px;border-radius:50%;background:#c9d6e8;display:grid;place-items:center;font-style:normal}
+.power{border:0;background:none;border-radius:6px;width:38px;height:38px;cursor:default;display:grid;place-items:center}
+.power:hover{background:rgba(0,0,0,.06)}
+/* janelas */
+.win{position:absolute;background:#fff;border:1px solid rgba(0,0,0,.25);border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;min-width:280px;min-height:180px}
+.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 52px)!important;border-radius:0}
+.win.inactive .tbar{background:#f6f6f6;color:#777}
+.tbar{height:36px;display:flex;align-items:center;background:#eef1f6;flex:none;cursor:default;touch-action:none}
+.tbar .ti{display:flex;align-items:center;gap:8px;padding-left:12px;font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden}
+.tbar .ti svg{width:16px;height:16px;flex:none}
+.wb{width:46px;height:36px;border:0;background:none;display:grid;place-items:center;font-size:15px;cursor:default;color:#1b1b1b}
+.wb:hover{background:rgba(0,0,0,.08)}.wb.x:hover{background:#c42b1c;color:#fff}
+.wbody{flex:1;display:flex;flex-direction:column;min-height:0;background:#fff}
+/* explorador */
+.xbar{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-bottom:1px solid #e5e5e5;background:#f9f9fb;align-items:center}
+.xb{border:0;background:none;border-radius:5px;padding:5px 9px;font-size:12.5px;cursor:default;display:flex;align-items:center;gap:5px;color:#1b1b1b;min-height:32px}
+.xb:hover{background:rgba(0,0,0,.06)}.xb:disabled{opacity:.35}
+.xb.new{background:#0067c0;color:#fff}.xb.new:hover{background:#1975c5}
+.sep{width:1px;height:22px;background:#ddd;margin:0 4px}
+.addr{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #eee}
+.addr .back{border:0;background:none;width:30px;height:28px;border-radius:5px;font-size:16px;cursor:default}.addr .back:hover{background:rgba(0,0,0,.06)}.addr .back:disabled{opacity:.3}
+.crumbs{flex:1;border:1px solid #ddd;border-radius:5px;padding:4px 8px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px;align-items:center;background:#fff}
+.crumbs button{border:0;background:none;padding:1px 4px;border-radius:4px;font-size:12.5px;cursor:default}.crumbs button:hover{background:#e8f0fb}
+.xmain{flex:1;display:flex;min-height:0}
+.nav{width:150px;flex:none;border-right:1px solid #eee;padding:6px;display:flex;flex-direction:column;gap:1px;overflow:auto}
+.nav button{border:0;background:none;text-align:left;padding:6px 8px;border-radius:5px;font-size:12.5px;display:flex;gap:7px;align-items:center;cursor:default}
+.nav button:hover{background:#eef3fa}.nav button.on{background:#dce8f8}.nav button.drop{outline:2px dashed #0067c0}
+.nav svg{width:18px;height:18px;flex:none}
+.files{flex:1;overflow:auto;padding:10px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px}
+.item{width:98px;padding:6px 4px;border-radius:5px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;text-align:center;word-break:break-word;cursor:default;background:none}
+.item:hover{background:#eef4fc}
+.item.sel{background:#cce4f7;border-color:#99c9ef}
+.item.cut{opacity:.45}
+.item.drop{outline:2px dashed #0067c0}
+.item svg{width:48px;height:48px}
+.item input{width:94px;font-size:12.5px;border:1px solid #0067c0;padding:1px 3px;text-align:center}
+.empty{color:#888;font-size:13px;padding:20px}
+.status{border-top:1px solid #eee;padding:3px 10px;font-size:11.5px;color:#555;display:flex;justify-content:space-between}
+.menu{position:absolute;z-index:1000;background:#fbfbfb;border:1px solid rgba(0,0,0,.15);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px;min-width:190px;display:flex;flex-direction:column}
+.menu button{border:0;background:none;text-align:left;padding:7px 12px;border-radius:5px;font-size:13px;cursor:default;display:flex;justify-content:space-between;gap:14px}
+.menu button:hover{background:#e8eef7}.menu button:disabled{opacity:.35}
+.menu button small{color:#777}
+.menu hr{border:0;border-top:1px solid #e5e5e5;margin:3px 0}
+/* paint e bloco de notas */
+.ptools{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid #e5e5e5;background:#f9f9fb;align-items:center;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #aaa;cursor:default}
+.sw.on{box-shadow:0 0 0 3px #0067c0}
+.pcan{flex:1;background:#e9ecf1;display:grid;place-items:center;overflow:hidden;padding:8px}
+.pcan canvas{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);max-width:100%;max-height:100%;touch-action:none;cursor:crosshair}
+.note{flex:1;border:0;resize:none;padding:10px;font:14px Consolas,"Cascadia Mono",monospace;outline:none;color:#1b1b1b}
+.mbar{display:flex;gap:2px;padding:3px 6px;border-bottom:1px solid #eee;font-size:12.5px}.mbar span{padding:3px 8px;border-radius:4px}
+.preview{flex:1;display:grid;place-items:center;background:#202020;color:#fff;padding:14px;text-align:center}
+.preview .pic{width:min(360px,80%);aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;font:700 22px "Segoe UI",sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+.doc{flex:1;padding:18px;font-size:14px;white-space:pre-wrap;overflow:auto;background:#fff}
+/* alt+tab */
+.alttab{position:absolute;inset:0;z-index:980;display:grid;place-items:center;background:rgba(0,0,0,.25)}
+.alttab>div{background:rgba(240,243,248,.97);border-radius:12px;padding:16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:90%;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.alttab button{width:150px;border:3px solid transparent;border-radius:10px;background:#fff;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;cursor:default}
+.alttab button.on{border-color:#0067c0}
+.alttab button svg{width:46px;height:46px}
+.alttab p{width:100%;text-align:center;font-size:13px;color:#333}
+/* aviso dentro da tela */
+.alert{position:absolute;inset:0;z-index:1100;display:grid;place-items:center;background:rgba(0,0,0,.45)}
+.alert>div{background:#fff;border-radius:10px;width:min(440px,92%);box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.alert h4{padding:14px 18px 6px;font-size:16px}
+.alert p{padding:0 18px 14px;font-size:14px}
+.alert .ab{background:#f3f3f3;padding:12px 18px;display:flex;justify-content:flex-end}
+.alert .ab button{background:#0067c0;color:#fff;border:0;border-radius:5px;padding:7px 22px;font-size:13px}
+.alert.red h4{color:#c42b1c}
+.toast{position:absolute;right:14px;bottom:62px;z-index:990;background:#fff;border-left:5px solid #0f7a43;border-radius:8px;padding:10px 14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:300px;animation:up2 .2s ease-out}
+@keyframes up2{from{transform:translateY(10px);opacity:0}}
+/* modo toque: tudo maior */
+.touch .item{width:120px}.touch .item svg{width:60px;height:60px}.touch .xb{min-height:42px;font-size:14px}.touch .nav button{padding:10px 8px}.touch .wb{width:56px}.touch .tb{width:56px;height:48px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+  <div class="top">
+    <div><span class="tag">Informática Básica · Aula 3 · Windows e a pasta Minha Vitrine</span>
+      <h1>Simulador de <span>área de trabalho</span> e pastas</h1></div>
+    <div class="modes" role="group" aria-label="Escolha a missão">
+      <button type="button" data-mode="mesa" aria-pressed="true">1 · Área de trabalho</button>
+      <button type="button" data-mode="pastas" aria-pressed="false">2 · Pastas</button>
+      <button type="button" data-mode="bagunca" aria-pressed="false">3 · Arrumar a bagunça</button>
+      <button type="button" data-mode="golpe" aria-pressed="false">4 · Golpe da extensão</button>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="screen" id="scr" aria-label="Tela do Windows simulada">
+      <div class="dicons" id="dicons"></div>
+      <div id="wins"></div>
+      <div class="taskbar" id="tbar"></div>
+      <div class="clock" id="clock"></div>
+    </div>
+    <aside class="panel" aria-live="polite">
+      <span class="tag" id="mtag">Missão 1</span>
+      <h2 id="mtitle">Área de trabalho</h2>
+      <div class="prog"><i id="mprog" style="width:0"></i></div>
+      <p class="now" id="mnow"></p>
+      <p class="hint" id="mhint"></p>
+      <p class="msg" id="mmsg" role="status"></p>
+      <ol class="ms" id="mlist"></ol>
+      <div class="keys" id="mkeys"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn" type="button" id="reset">Recomeçar esta missão</button>
+        <button class="mini" type="button" id="touch" aria-pressed="false">Modo toque</button>
+        <button class="btn main" type="button" id="done" hidden>Já expliquei para a minha dupla</button>
+      </div>
+      <p class="hint">É um treino: nada aqui é de verdade, nada é guardado e nada vai para a internet. Recarregou a página, começa do zero.</p>
+    </aside>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function h(tag,attrs,kids){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="text")e.textContent=attrs[k];else if(k==="html")e.innerHTML=attrs[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==="string"?document.createTextNode(c):c)});return e}
+var scr=$("#scr"),winsBox=$("#wins");
+var TOUCH=false;
+
+/* ---------- sons ---------- */
+var AC=null;function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}}catch(e){}return AC}
+function tone(f,d,v){var a=ctx();if(!a)return;try{var o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d/1000);o.stop(a.currentTime+d/1000)}catch(e){}}
+function good(){tone(660,110);setTimeout(function(){tone(880,150)},100)}
+
+/* ---------- ícones ---------- */
+var IC={
+ folder:'<svg viewBox="0 0 48 48"><path d="M4 12a3 3 0 0 1 3-3h12l4 4h18a3 3 0 0 1 3 3v3H4z" fill="#e8a838"/><path d="M4 17h40v20a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#ffc83d"/></svg>',
+ img:'<svg viewBox="0 0 48 48"><rect x="7" y="6" width="34" height="36" rx="3" fill="#fff" stroke="#9db7d6"/><rect x="11" y="10" width="26" height="22" rx="2" fill="#7cc4f4"/><path d="M11 32l8-10 6 7 4-4 8 7z" fill="#3c9a4f"/><circle cx="30" cy="15" r="3" fill="#ffd24d"/></svg>',
+ txt:'<svg viewBox="0 0 48 48"><path d="M10 5h20l9 9v29H10z" fill="#fff" stroke="#9aa6b5"/><path d="M30 5v9h9" fill="#e6eaf0" stroke="#9aa6b5"/><path d="M15 21h18M15 26h18M15 31h18M15 36h12" stroke="#7b8796" stroke-width="2"/></svg>',
+ pdf:'<svg viewBox="0 0 48 48"><path d="M10 5h20l9 9v29H10z" fill="#fff" stroke="#c9a2a2"/><path d="M30 5v9h9" fill="#f3dede" stroke="#c9a2a2"/><rect x="7" y="25" width="24" height="12" rx="2" fill="#d42c2c"/><text x="19" y="34" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,Arial">PDF</text></svg>',
+ doc:'<svg viewBox="0 0 48 48"><path d="M10 5h20l9 9v29H10z" fill="#fff" stroke="#9fb4d8"/><rect x="7" y="22" width="20" height="17" rx="2" fill="#185abd"/><text x="17" y="34" font-size="11" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,Arial">W</text></svg>',
+ xls:'<svg viewBox="0 0 48 48"><path d="M10 5h20l9 9v29H10z" fill="#fff" stroke="#9fc9ad"/><rect x="7" y="22" width="20" height="17" rx="2" fill="#107c41"/><text x="17" y="34" font-size="11" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,Arial">X</text></svg>',
+ audio:'<svg viewBox="0 0 48 48"><path d="M10 5h20l9 9v29H10z" fill="#fff" stroke="#b9a6d6"/><path d="M21 34V19l11-3v15" stroke="#7a4fc4" stroke-width="2.5" fill="none"/><circle cx="18" cy="34" r="3.5" fill="#7a4fc4"/><circle cx="29" cy="31" r="3.5" fill="#7a4fc4"/></svg>',
+ exe:'<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="30" rx="3" fill="#fff" stroke="#888"/><rect x="6" y="9" width="36" height="7" rx="3" fill="#5a6b80"/><circle cx="12" cy="12.5" r="1.4" fill="#fff"/></svg>',
+ bin:'<svg viewBox="0 0 48 48"><path d="M12 14h24l-2 28H14z" fill="#dfe9f5" stroke="#7d93b0"/><path d="M9 11h30v4H9z" fill="#b9cbe2" stroke="#7d93b0"/><path d="M19 19v18M24 19v18M29 19v18" stroke="#8fa4c0" stroke-width="2"/></svg>',
+ binfull:'<svg viewBox="0 0 48 48"><path d="M12 14h24l-2 28H14z" fill="#dfe9f5" stroke="#7d93b0"/><path d="M14 13l6-6 5 4 6-3 4 6z" fill="#f6f0d8" stroke="#a99c6e"/><path d="M9 11h30v4H9z" fill="#b9cbe2" stroke="#7d93b0"/></svg>',
+ explorer:'<svg viewBox="0 0 48 48"><path d="M4 12a3 3 0 0 1 3-3h12l4 4h18a3 3 0 0 1 3 3v3H4z" fill="#e8a838"/><path d="M4 17h40v20a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#ffc83d"/><rect x="14" y="24" width="20" height="9" rx="2" fill="#2b7cd3"/></svg>',
+ paint:'<svg viewBox="0 0 48 48"><path d="M24 6C13 6 5 13 5 23c0 8 6 12 11 12 4 0 4 3 4 5 0 2 2 3 4 3 11 0 19-8 19-19S35 6 24 6z" fill="#f5f0e6" stroke="#b9a98a"/><circle cx="15" cy="19" r="3.5" fill="#e74856"/><circle cx="24" cy="13" r="3.5" fill="#ffb900"/><circle cx="33" cy="17" r="3.5" fill="#16c60c"/><circle cx="35" cy="27" r="3.5" fill="#0078d4"/></svg>',
+ notepad:'<svg viewBox="0 0 48 48"><rect x="9" y="7" width="30" height="36" rx="3" fill="#fff" stroke="#6b8db5"/><rect x="9" y="7" width="30" height="7" rx="3" fill="#3c8fd8"/><path d="M14 21h20M14 26h20M14 31h20M14 36h13" stroke="#8aa0b8" stroke-width="2"/></svg>',
+ calc:'<svg viewBox="0 0 48 48"><rect x="10" y="5" width="28" height="38" rx="4" fill="#3a3a3a"/><rect x="14" y="9" width="20" height="8" rx="1.5" fill="#cfe9d4"/><g fill="#9a9a9a"><rect x="14" y="21" width="5" height="5" rx="1"/><rect x="21.5" y="21" width="5" height="5" rx="1"/><rect x="29" y="21" width="5" height="5" rx="1" fill="#f08a24"/><rect x="14" y="29" width="5" height="5" rx="1"/><rect x="21.5" y="29" width="5" height="5" rx="1"/><rect x="29" y="29" width="5" height="5" rx="1" fill="#f08a24"/></g></svg>',
+ settings:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="none" stroke="#5f6b7a" stroke-width="7" stroke-dasharray="5 3.2"/><circle cx="24" cy="24" r="8" fill="#5f6b7a"/><circle cx="24" cy="24" r="4" fill="#fff"/></svg>',
+ word:'<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="5" fill="#185abd"/><text x="24" y="32" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,Arial">W</text></svg>',
+ excel:'<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="5" fill="#107c41"/><text x="24" y="32" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,Arial">X</text></svg>',
+ win:'<svg viewBox="0 0 48 48"><g fill="#0078d4"><rect x="6" y="6" width="17" height="17" rx="1.5"/><rect x="25" y="6" width="17" height="17" rx="1.5"/><rect x="6" y="25" width="17" height="17" rx="1.5"/><rect x="25" y="25" width="17" height="17" rx="1.5"/></g></svg>',
+ search:'<svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="11" fill="none" stroke="#1b1b1b" stroke-width="3.5"/><path d="M29 29l10 10" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round"/></svg>',
+ power:'<svg viewBox="0 0 48 48" width="20" height="20"><path d="M24 8v15" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round"/><path d="M15 13a14 14 0 1 0 18 0" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ desk:'<svg viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="26" rx="2" fill="#4aa3f0"/><rect x="18" y="37" width="12" height="3" fill="#888"/></svg>',
+ down:'<svg viewBox="0 0 48 48"><path d="M24 8v22M14 21l10 10 10-10" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M9 38h30" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/></svg>',
+ docs:'<svg viewBox="0 0 48 48"><path d="M12 6h18l8 8v28H12z" fill="#e9eef6" stroke="#6b84a6"/><path d="M16 20h18M16 26h18M16 32h12" stroke="#6b84a6" stroke-width="2"/></svg>',
+ pics:'<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="#3aa0e6"/><path d="M6 33l11-11 8 8 5-5 12 10v3H6z" fill="#2f8a43"/><circle cx="33" cy="18" r="3" fill="#ffd24d"/></svg>'
+};
+function kindOf(name){var m=name.toLowerCase().match(/\.([a-z0-9]+)$/);var e=m?m[1]:"";return {png:"img",jpg:"img",jpeg:"img",txt:"txt",pdf:"pdf",docx:"doc",xlsx:"xls",mp3:"audio",exe:"exe"}[e]||"txt"}
+function splitExt(name){var i=name.lastIndexOf(".");return i>0?[name.slice(0,i),name.slice(i)]:[name,""]}
+
+/* ---------- sistema de arquivos ---------- */
+var FS,SEQ,SHOWEXT,CLIP;
+function node(name,type,parent,extra){var n={id:"n"+(++SEQ),name:name,type:type,parent:parent?parent.id:null,kids:[]};for(var k in extra)n[k]=extra[k];FS[n.id]=n;if(parent)parent.kids.push(n.id);return n}
+function file(parent,name,extra){return node(name,"file",parent,extra||{})}
+function folder(parent,name,extra){return node(name,"folder",parent,extra||{})}
+function get(id){return FS[id]}
+function kidsOf(id){return get(id).kids.map(get)}
+function findKid(pid,name){return kidsOf(pid).filter(function(n){return n.name.toLowerCase()===name.toLowerCase()})[0]}
+function findByName(pid,re){return kidsOf(pid).filter(function(n){return re.test(n.name)})}
+function pathOf(id){var p=[],n=get(id);while(n){p.unshift(n);n=n.parent?get(n.parent):null}return p}
+function detach(n){var p=get(n.parent);if(p)p.kids=p.kids.filter(function(k){return k!==n.id})}
+function attach(n,pid){n.parent=pid;get(pid).kids.push(n.id)}
+function isInside(id,anc){var n=get(id);while(n){if(n.id===anc)return true;n=n.parent?get(n.parent):null}return false}
+function freeName(pid,name,copy){
+  if(!findKid(pid,name))return name;
+  var p=splitExt(name),base=p[0],ext=p[1];
+  var cand=copy?base+" - Cópia"+ext:base+" (2)"+ext,i=2;
+  while(findKid(pid,cand)){i++;cand=copy?base+" - Cópia ("+i+")"+ext:base+" ("+i+")"+ext}
+  return cand;
+}
+function cloneTo(n,pid,copy){var c=node(freeName(pid,n.name,copy),n.type,get(pid),{cat:n.cat,fake:n.fake,pic:n.pic,body:n.body,orig:n.id});n.kids.forEach(function(k){cloneTo(get(k),c.id,false)});return c}
+function display(n){if(n.type==="folder"||SHOWEXT)return n.name;return splitExt(n.name)[0]}
+function iconFor(n){if(n.id===ROOT.bin)return kidsOf(n.id).length?IC.binfull:IC.bin;if(n.type==="folder")return IC.folder;var k=kindOf(n.name);if(k==="exe"&&n.fake)return IC[n.fake];return IC[k]}
+var ROOT={};
+function baseFS(){
+  FS={};SEQ=0;SHOWEXT=false;CLIP=null;
+  var pc=folder(null,"Este Computador");
+  var desk=folder(pc,"Área de trabalho"),docs=folder(pc,"Documentos"),down=folder(pc,"Downloads"),pics=folder(pc,"Imagens");
+  var bin=folder(null,"Lixeira");
+  ROOT={pc:pc.id,desk:desk.id,docs:docs.id,down:down.id,pics:pics.id,bin:bin.id};
+  var mp=folder(docs,"Minha pasta");ROOT.minha=mp.id;
+  file(mp,"cartao-termometro-entrada.png",{pic:["#7a5cf0","Termômetro de entrada"]});
+  file(mp,"ficha-dispositivo.png",{pic:["#2a9d8f","Ficha do dispositivo"]});
+  file(pics,"por-do-sol-na-lagoa.jpg",{pic:["#f08a24","Pôr do sol na lagoa"]});
+  file(down,"horario-onibus.pdf",{body:"Horário do ônibus (exemplo de treino)."});
+  return {pc:pc,desk:desk,docs:docs,down:down,pics:pics,bin:bin,mp:mp};
+}
+function trash(n){if(n.parent===ROOT.bin)return;n.from=n.parent;detach(n);attach(n,ROOT.bin)}
+function restore(n){var to=n.from&&get(n.from)?n.from:ROOT.docs;detach(n);n.name=freeName(to,n.name,false);attach(n,to);delete n.from}
+
+/* ---------- janelas ---------- */
+var APPS={
+ explorer:{t:"Explorador de Arquivos",ic:"explorer",w:780,h:470},
+ paint:{t:"Paint",ic:"paint",w:560,h:390},
+ notepad:{t:"Bloco de Notas",ic:"notepad",w:470,h:320},
+ calc:{t:"Calculadora",ic:"calc",w:270,h:330},
+ viewer:{t:"Fotos",ic:"img",w:460,h:360},
+ reader:{t:"Leitor",ic:"txt",w:460,h:320}
+};
+var W={},Z=10,FOCUS=null,cascade=0;
+function emit(ev,d){Mission.check(ev,d||{})}
+function openApp(app,opts){
+  opts=opts||{};
+  if(W[app]&&app!=="viewer"&&app!=="reader"){var w0=W[app];if(app==="explorer"&&opts.at){w0.cwd=opts.at;w0.hist=[];renderX()}restoreWin(app);focus(app,opts.via);return}
+  if(W[app])closeWin(app,true);
+  var A=APPS[app],sw=scr.clientWidth,sh=scr.clientHeight-52;
+  var w=Math.min(A.w,sw-20),hh=Math.min(A.h,sh-20);
+  var x=Math.max(Math.min(104,sw-w-6),Math.min(sw-w-6,(sw-w)/2-40+cascade*28)),y=Math.max(6,Math.min(sh-hh-6,30+cascade*24));cascade=(cascade+1)%5;
+  var title=h("div",{class:"ti",html:IC[A.ic]},[h("span",{text:opts.title||A.t})]);
+  var bMin=h("button",{class:"wb",type:"button","aria-label":"Minimizar",title:"Minimizar",text:"–"}),
+      bMax=h("button",{class:"wb",type:"button","aria-label":"Maximizar",title:"Maximizar",text:"▢"}),
+      bX=h("button",{class:"wb x",type:"button","aria-label":"Fechar",title:"Fechar",text:"✕"});
+  var bar=h("div",{class:"tbar"},[title,bMin,bMax,bX]),body=h("div",{class:"wbody"});
+  var el=h("div",{class:"win",role:"dialog","aria-label":opts.title||A.t},[bar,body]);
+  el.style.left=x+"px";el.style.top=y+"px";el.style.width=w+"px";el.style.height=hh+"px";
+  winsBox.appendChild(el);
+  var rec={app:app,el:el,body:body,min:false,max:false,title:title};W[app]=rec;
+  bMin.addEventListener("click",function(e){e.stopPropagation();minimize(app)});
+  bMax.addEventListener("click",function(e){e.stopPropagation();toggleMax(app)});
+  bX.addEventListener("click",function(e){e.stopPropagation();closeWin(app)});
+  bar.addEventListener("dblclick",function(e){if(e.target.closest(".wb"))return;toggleMax(app)});
+  el.addEventListener("pointerdown",function(){if(FOCUS!==app)focus(app,"click")},true);
+  drag(bar,rec);
+  if(app==="explorer")buildExplorer(rec,opts.at||ROOT.pc);
+  if(app==="paint")buildPaint(rec);
+  if(app==="notepad")buildNotepad(rec);
+  if(app==="calc")buildCalc(rec);
+  if(app==="viewer")buildViewer(rec,opts.node);
+  if(app==="reader")buildReader(rec,opts.node);
+  focus(app,"open");renderTaskbar();closeStart();
+  emit("open",{app:app,via:opts.via});
+}
+function drag(bar,rec){
+  var sx,sy,ox,oy,on=false;
+  bar.addEventListener("pointerdown",function(e){if(e.target.closest(".wb")||rec.max)return;on=true;sx=e.clientX;sy=e.clientY;ox=rec.el.offsetLeft;oy=rec.el.offsetTop;try{bar.setPointerCapture(e.pointerId)}catch(_){}});
+  bar.addEventListener("pointermove",function(e){if(!on)return;var nx=ox+e.clientX-sx,ny=oy+e.clientY-sy;nx=Math.max(-rec.el.offsetWidth+80,Math.min(scr.clientWidth-80,nx));ny=Math.max(0,Math.min(scr.clientHeight-52-36,ny));rec.el.style.left=nx+"px";rec.el.style.top=ny+"px"});
+  bar.addEventListener("pointerup",function(){if(on){on=false;emit("move",{app:rec.app})}});
+}
+function focus(app,via){
+  FOCUS=app;Object.keys(W).forEach(function(k){W[k].el.classList.toggle("inactive",k!==app)});
+  if(W[app]){W[app].el.style.zIndex=++Z}
+  renderTaskbar();emit("focus",{app:app,via:via});
+}
+function minimize(app){var r=W[app];if(!r)return;r.min=true;r.el.hidden=true;if(FOCUS===app){FOCUS=null;var top=topWin();if(top)focus(top,"auto")}renderTaskbar();emit("min",{app:app})}
+function restoreWin(app){var r=W[app];if(!r)return;if(r.min){r.min=false;r.el.hidden=false}}
+function toggleMax(app){var r=W[app];r.max=!r.max;r.el.classList.toggle("max",r.max);emit(r.max?"max":"unmax",{app:app})}
+function closeWin(app,silent){var r=W[app];if(!r)return;r.el.remove();delete W[app];if(FOCUS===app){FOCUS=null;var t=topWin();if(t)focus(t,"auto")}renderTaskbar();if(!silent)emit("close",{app:app,left:Object.keys(W).length})}
+function topWin(){var best=null,bz=-1;Object.keys(W).forEach(function(k){var r=W[k];if(!r.min&&+r.el.style.zIndex>bz){bz=+r.el.style.zIndex;best=k}});return best}
+
+/* ---------- barra de tarefas, Iniciar e Alt+Tab ---------- */
+var startEl=null;
+var PINNED=["explorer","paint","notepad"];
+function renderTaskbar(){
+  var tb=$("#tbar");tb.innerHTML="";
+  var st=h("button",{class:"tb"+(startEl?" act":""),type:"button",title:"Iniciar","aria-label":"Iniciar",html:IC.win});
+  st.addEventListener("click",function(e){e.stopPropagation();startEl?closeStart():openStart()});tb.appendChild(st);
+  var se=h("button",{class:"tb",type:"button",title:"Pesquisar","aria-label":"Pesquisar",html:IC.search});
+  se.addEventListener("click",function(e){e.stopPropagation();openStart(true)});tb.appendChild(se);
+  var list=PINNED.slice();Object.keys(W).forEach(function(k){if(list.indexOf(k)<0)list.push(k)});
+  list.forEach(function(app){
+    var r=W[app],b=h("button",{class:"tb",type:"button",title:APPS[app].t,"aria-label":APPS[app].t,html:IC[APPS[app].ic]});
+    if(r)b.appendChild(h("i",{class:"run"+(FOCUS===app?" focus":"")}));
+    b.addEventListener("click",function(e){e.stopPropagation();
+      if(!W[app]){openApp(app,{via:"taskbar"});return}
+      if(W[app].min){restoreWin(app);focus(app,"taskbar");return}
+      if(FOCUS===app){minimize(app);return}
+      focus(app,"taskbar");
+    });
+    tb.appendChild(b);
+  });
+  var at=h("button",{class:"tb alt",type:"button",title:"No computador de verdade: segure Alt e aperte Tab",text:"Alt + Tab"});
+  at.addEventListener("click",function(e){e.stopPropagation();altTab()});tb.appendChild(at);
+}
+function openStart(search){
+  closeStart();
+  var inp=h("input",{type:"text",placeholder:"Digite aqui para pesquisar","aria-label":"Pesquisar aplicativos"});
+  var grid=h("div",{class:"apps"});
+  var all=[["explorer","Explorador de Arquivos"],["paint","Paint"],["notepad","Bloco de Notas"],["calc","Calculadora"],["word","Word"],["excel","Excel"],["settings","Configurações"]];
+  function fill(q){grid.innerHTML="";q=(q||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    all.filter(function(a){return !q||a[1].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").indexOf(q)>=0}).forEach(function(a){
+      var b=h("button",{class:"app",type:"button",html:IC[a[0]]},[h("span",{text:a[1]})]);
+      b.addEventListener("click",function(){launch(a[0],search?"search":"start")});grid.appendChild(b)});
+    if(!grid.children.length)grid.appendChild(h("p",{class:"hint",text:"Nada encontrado. Tente outra palavra.",style:"color:#555;grid-column:1/-1"}));
+  }
+  inp.addEventListener("input",function(){fill(inp.value)});
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter"){var f=$(".app",grid);if(f)f.click()}});
+  var pw=h("button",{class:"power",type:"button",title:"Ligar/Desligar","aria-label":"Ligar ou desligar",html:IC.power});
+  pw.addEventListener("click",function(){closeStart();alertBox("Desligar","No laboratório, só desligue no fim da aula, quando o professor pedir. Antes, salve o que estiver aberto: o que está só na mesa (memória) some quando desliga.")});
+  startEl=h("div",{class:"start",role:"menu","aria-label":"Menu Iniciar"},[inp,h("h3",{text:"Fixado"}),grid,h("div",{class:"sfoot"},[h("div",{class:"user"},[h("i",{text:"🙂"}),h("span",{text:"Turma CUCA"})]),pw])]);
+  startEl.addEventListener("click",function(e){e.stopPropagation()});
+  scr.appendChild(startEl);fill("");renderTaskbar();
+  if(search)setTimeout(function(){inp.focus()},30);
+  emit("start-open",{search:!!search});
+}
+function closeStart(){if(startEl){startEl.remove();startEl=null;renderTaskbar()}}
+function launch(id,via){
+  if(id==="word"||id==="excel"){closeStart();alertBox(id==="word"?"Word":"Excel",id==="word"?"O Word a gente abre de verdade na Aula 4, para começar o currículo.":"O Excel a gente abre de verdade na Aula 6, a da planilha.");return}
+  if(id==="settings"){closeStart();alertBox("Configurações","Aqui ficam os ajustes do computador. No laboratório, a gente não mexe neles.");return}
+  openApp(id,{via:via});
+}
+var altEl=null,altI=0,altList=[];
+function altTab(){
+  altList=Object.keys(W);
+  if(!altList.length){toast("Não há janela aberta para alternar.");return}
+  if(!altEl){altI=altList.length>1?1:0;
+    altList.sort(function(a,b){return (+W[b].el.style.zIndex)-(+W[a].el.style.zIndex)});
+    var box=h("div");altEl=h("div",{class:"alttab"},[box]);scr.appendChild(altEl);
+    altEl.addEventListener("click",function(e){if(e.target===altEl)pickAlt()});
+  } else altI=(altI+1)%altList.length;
+  var box=altEl.firstChild;box.innerHTML="";
+  altList.forEach(function(app,i){var b=h("button",{type:"button",class:i===altI?"on":"",html:IC[APPS[app].ic]},[h("span",{text:APPS[app].t})]);b.addEventListener("click",function(){altI=i;pickAlt()});box.appendChild(b)});
+  box.appendChild(h("p",{text:"Aperte “Alt + Tab” de novo para andar. Clique na janela para ir até ela."}));
+}
+function pickAlt(){var app=altList[altI];altEl.remove();altEl=null;if(W[app]){restoreWin(app);focus(app,"alttab");emit("alttab",{app:app})}}
+
+/* ---------- área de trabalho ---------- */
+function renderDesktop(){
+  var d=$("#dicons");d.innerHTML="";
+  [["bin","Lixeira"],["explorer","Explorador de Arquivos"],["paint","Paint"]].concat(kidsOf(ROOT.desk).map(function(n){return [n.id,display(n)]})).forEach(function(a){
+    var n=FS[a[0]],ic=a[0]==="bin"?(kidsOf(ROOT.bin).length?IC.binfull:IC.bin):n?iconFor(n):IC[APPS[a[0]].ic];
+    var b=h("button",{class:"dicon",type:"button",html:ic},[h("span",{text:a[1]})]);
+    function go(){if(a[0]==="bin")openApp("explorer",{at:ROOT.bin,via:"desktop"});else if(n)openNode(n);else openApp(a[0],{via:"desktop"})}
+    b.addEventListener("dblclick",go);b.addEventListener("click",function(){if(TOUCH)go()});
+    b.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+    d.appendChild(b);
+  });
+}
+
+/* ---------- explorador ---------- */
+var X=null;
+function buildExplorer(rec,at){
+  X=rec;rec.cwd=at;rec.hist=[];rec.sel=[];rec.renaming=null;
+  var bar=h("div",{class:"xbar"}),addr=h("div",{class:"addr"}),main=h("div",{class:"xmain"}),nav=h("div",{class:"nav"}),files=h("div",{class:"files",tabindex:"0","aria-label":"Arquivos e pastas"}),st=h("div",{class:"status"});
+  main.appendChild(nav);main.appendChild(files);
+  [bar,addr,main,st].forEach(function(e){rec.body.appendChild(e)});
+  rec.bar=bar;rec.addr=addr;rec.nav=nav;rec.files=files;rec.st=st;
+  files.addEventListener("click",function(e){if(e.target===files){rec.sel=[];renderX()}});
+  files.addEventListener("contextmenu",function(e){if(e.target===files){e.preventDefault();rec.sel=[];renderX();ctxMenu(e,null)}});
+  files.addEventListener("keydown",keyX);
+  dropZone(files,function(){return rec.cwd});
+  renderX();
+}
+function cwdNode(){return get(X.cwd)}
+function go(id,push){if(!X)return;if(push!==false&&X.cwd!==id)X.hist.push(X.cwd);X.cwd=id;X.sel=[];X.renaming=null;renderX();emit("nav",{to:id})}
+function selNodes(){return X.sel.map(get).filter(Boolean)}
+function renderX(){
+  if(!X||!W.explorer)return;
+  var rec=X,cw=cwdNode(),inBin=cw.id===ROOT.bin;
+  rec.title.lastChild.textContent=cw.name;
+  /* barra de comandos */
+  var b=rec.bar;b.innerHTML="";var s=selNodes();
+  function cmd(lbl,fn,dis,cls,tip){var x=h("button",{class:"xb"+(cls?" "+cls:""),type:"button",text:lbl,title:tip||lbl});if(dis)x.disabled=true;x.addEventListener("click",function(e){e.stopPropagation();fn(e)});b.appendChild(x);return x}
+  cmd("＋ Nova pasta",newFolder,inBin,"new","Nova pasta (Ctrl+Shift+N)");b.appendChild(h("i",{class:"sep"}));
+  cmd("✂ Recortar",function(){clip("cut")},!s.length||inBin,"","Recortar (Ctrl+X)");
+  cmd("⧉ Copiar",function(){clip("copy")},!s.length||inBin,"","Copiar (Ctrl+C)");
+  cmd("📋 Colar",paste,!CLIP||inBin,"","Colar (Ctrl+V)");
+  cmd("✎ Renomear",function(){startRename()},s.length!==1||inBin,"","Renomear (F2)");
+  if(inBin)cmd("↩ Restaurar",doRestore,!s.length,"","Restaurar o item selecionado");
+  else cmd("🗑 Excluir",doDelete,!s.length,"","Excluir (Delete)");
+  b.appendChild(h("i",{class:"sep"}));
+  cmd("Exibir ▾",function(e){viewMenu(e)},false,"","Exibir");
+  /* endereço */
+  var a=rec.addr;a.innerHTML="";
+  var bk=h("button",{class:"back",type:"button","aria-label":"Voltar",title:"Voltar",text:"←"});bk.disabled=!rec.hist.length;bk.addEventListener("click",function(){go(rec.hist.pop(),false)});
+  var up=h("button",{class:"back",type:"button","aria-label":"Subir uma pasta",title:"Subir uma pasta",text:"↑"});up.disabled=!cw.parent;up.addEventListener("click",function(){go(cw.parent)});
+  var cr=h("div",{class:"crumbs"});
+  pathOf(cw.id).forEach(function(n,i){if(i)cr.appendChild(h("span",{text:"›"}));var x=h("button",{type:"button",text:n.name});x.addEventListener("click",function(){go(n.id)});cr.appendChild(x)});
+  a.appendChild(bk);a.appendChild(up);a.appendChild(cr);
+  /* navegação */
+  var nv=rec.nav;nv.innerHTML="";
+  [[ROOT.pc,"desk"],[ROOT.desk,"desk"],[ROOT.docs,"docs"],[ROOT.minha,"folder"],[ROOT.down,"down"],[ROOT.pics,"pics"],[ROOT.bin,"bin"]].forEach(function(p){
+    var n=get(p[0]);if(!n)return;
+    var x=h("button",{type:"button",class:cw.id===n.id?"on":"",html:p[0]===ROOT.bin?iconFor(n):IC[p[1]]},[h("span",{text:p[0]===ROOT.minha?"  "+n.name:n.name})]);
+    if(p[0]===ROOT.minha)x.style.paddingLeft="20px";
+    x.addEventListener("click",function(){go(n.id)});
+    dropZone(x,function(){return n.id});
+    nv.appendChild(x);
+  });
+  /* arquivos */
+  var f=rec.files;f.innerHTML="";
+  var list=kidsOf(cw.id).sort(function(p,q){return (p.type===q.type?0:p.type==="folder"?-1:1)||p.name.localeCompare(q.name,"pt")});
+  if(!list.length)f.appendChild(h("p",{class:"empty",text:inBin?"A Lixeira está vazia.":"Esta pasta está vazia."}));
+  list.forEach(function(n){
+    var sel=rec.sel.indexOf(n.id)>=0,cut=CLIP&&CLIP.op==="cut"&&CLIP.ids.indexOf(n.id)>=0;
+    var it=h("div",{class:"item"+(sel?" sel":"")+(cut?" cut":""),role:"button",tabindex:"-1","aria-label":display(n),title:display(n),draggable:inBin?"false":"true",html:iconFor(n)});
+    if(rec.renaming===n.id){
+      var hide=n.type==="file"&&!SHOWEXT,p=splitExt(n.name),inp=h("input",{type:"text",value:hide?p[0]:n.name,"aria-label":"Novo nome"});
+      it.appendChild(inp);
+      rec.focusRename=function(){inp.focus();var cut=n.type==="file"&&SHOWEXT?splitExt(n.name)[0].length:inp.value.length;try{inp.setSelectionRange(0,cut)}catch(_){}};
+      var done=false;
+      function fin(ok){if(done)return;done=true;rec.renaming=null;if(ok)doRename(n,hide?inp.value.trim()+p[1]:inp.value.trim(),hide);renderX();rec.files.focus()}
+      inp.addEventListener("keydown",function(e){e.stopPropagation();if(e.key==="Enter")fin(true);if(e.key==="Escape")fin(false)});
+      inp.addEventListener("blur",function(){fin(true)});
+      inp.addEventListener("click",function(e){e.stopPropagation()});
+    } else it.appendChild(h("span",{text:display(n)}));
+    it.addEventListener("click",function(e){e.stopPropagation();
+      if(e.ctrlKey||e.metaKey){var i=rec.sel.indexOf(n.id);if(i>=0)rec.sel.splice(i,1);else rec.sel.push(n.id)}
+      else if(TOUCH&&sel&&rec.sel.length===1&&!inBin){openNode(n);return}
+      else rec.sel=[n.id];
+      renderX();rec.files.focus()});
+    it.addEventListener("dblclick",function(e){e.stopPropagation();if(!inBin)openNode(n);else toast("Para usar este arquivo, primeiro restaure.")});
+    it.addEventListener("contextmenu",function(e){e.preventDefault();e.stopPropagation();if(rec.sel.indexOf(n.id)<0)rec.sel=[n.id];renderX();ctxMenu(e,n)});
+    it.addEventListener("dragstart",function(e){if(rec.sel.indexOf(n.id)<0){rec.sel=[n.id];}try{e.dataTransfer.setData("text/plain",rec.sel.join(","));e.dataTransfer.effectAllowed="move"}catch(_){}});
+    if(n.type==="folder"&&!inBin)dropZone(it,function(){return n.id});
+    f.appendChild(it);
+  });
+  if(rec.focusRename){var fr=rec.focusRename;rec.focusRename=null;fr()}
+  rec.st.innerHTML="";rec.st.appendChild(h("span",{text:list.length+(list.length===1?" item":" itens")+(rec.sel.length?" · "+rec.sel.length+" selecionado"+(rec.sel.length>1?"s":""):"")}));
+  rec.st.appendChild(h("span",{text:SHOWEXT?"Extensões: aparecendo":"Extensões: escondidas"}));
+  renderDesktop();
+}
+function dropZone(el,target){
+  el.addEventListener("dragover",function(e){e.preventDefault();el.classList.add("drop")});
+  el.addEventListener("dragleave",function(){el.classList.remove("drop")});
+  el.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();el.classList.remove("drop");var ids=(e.dataTransfer.getData("text/plain")||"").split(",").filter(function(i){return FS[i]});if(ids.length)moveTo(ids,target())});
+}
+function moveTo(ids,to){
+  var moved=0;
+  ids.forEach(function(id){var n=get(id);if(!n||n.parent===to)return;
+    if(n.type==="folder"&&isInside(to,n.id)){toast("Não dá para pôr uma pasta dentro dela mesma.");return}
+    if(to===ROOT.bin){trash(n);moved++;return}
+    detach(n);n.name=freeName(to,n.name,false);attach(n,to);moved++});
+  if(moved){X&&(X.sel=[]);renderX();emit("fs",{op:"move"});good()}
+}
+function newFolder(){var cw=cwdNode();var n=folder(cw,freeName(cw.id,"Nova pasta",false));X.sel=[n.id];X.renaming=n.id;renderX();emit("fs",{op:"new"})}
+function startRename(){var s=selNodes();if(s.length!==1)return;X.renaming=s[0].id;renderX()}
+function doRename(n,name,hidden){
+  if(!name||(hidden&&!splitExt(name)[0])){toast("O nome não pode ficar vazio.");return}
+  if(/[\\\/:*?"<>|]/.test(name)){alertBox("Nome não aceito","Um nome de arquivo não pode ter nenhum destes sinais: \\ / : * ? \" < > |");return}
+  if(name===n.name)return;
+  var other=findKid(n.parent,name);if(other&&other.id!==n.id){alertBox("Esse nome já existe","Já existe um item com o nome “"+name+"” nesta pasta. Escolha outro nome.");return}
+  if(n.type==="file"&&!hidden&&splitExt(name)[1].toLowerCase()!==splitExt(n.name)[1].toLowerCase()){toast("Atenção: você mudou a extensão. O arquivo pode parar de abrir.")}
+  n.name=name;emit("fs",{op:"rename"});good();
+}
+function clip(op){var s=selNodes();if(!s.length)return;CLIP={op:op,ids:s.map(function(n){return n.id})};renderX();toast(op==="copy"?"Copiado. Agora vá até a pasta certa e clique em Colar.":"Recortado. Agora vá até a pasta certa e clique em Colar.");emit("clip",{op:op})}
+function paste(){
+  if(!CLIP)return;var to=X.cwd,ok=0;
+  CLIP.ids.forEach(function(id){var n=get(id);if(!n)return;
+    if(n.type==="folder"&&isInside(to,n.id)){toast("Não dá para colar uma pasta dentro dela mesma.");return}
+    if(CLIP.op==="copy"){cloneTo(n,to,true);ok++}
+    else if(n.parent!==to){detach(n);n.name=freeName(to,n.name,false);attach(n,to);ok++}
+  });
+  if(CLIP.op==="cut")CLIP=null;
+  renderX();if(ok){good();emit("fs",{op:"paste"})}
+}
+function doDelete(){var s=selNodes();if(!s.length)return;s.forEach(trash);X.sel=[];renderX();toast(s.length>1?"Foram para a Lixeira.":"Foi para a Lixeira. Dá para restaurar.");emit("fs",{op:"delete"})}
+function doRestore(){var s=selNodes();if(!s.length)return;s.forEach(restore);X.sel=[];renderX();good();toast("Restaurado! Voltou para a pasta de onde saiu.");emit("fs",{op:"restore"})}
+function keyX(e){
+  if(!X||X.renaming)return;var k=e.key.toLowerCase(),inBin=X.cwd===ROOT.bin;
+  if((e.ctrlKey||e.metaKey)&&k==="c"&&!inBin){e.preventDefault();clip("copy")}
+  else if((e.ctrlKey||e.metaKey)&&k==="x"&&!inBin){e.preventDefault();clip("cut")}
+  else if((e.ctrlKey||e.metaKey)&&k==="v"&&!inBin){e.preventDefault();paste()}
+  else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&k==="n"&&!inBin){e.preventDefault();newFolder()}
+  else if(k==="f2"&&!inBin){e.preventDefault();startRename()}
+  else if(k==="delete"&&!inBin){e.preventDefault();doDelete()}
+  else if(k==="enter"){var s=selNodes();if(s.length===1&&!inBin)openNode(s[0])}
+  else if(k==="backspace"){e.preventDefault();if(X.hist.length)go(X.hist.pop(),false)}
+}
+var menuEl=null;
+function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
+function placeMenu(m,e){var r=scr.getBoundingClientRect();scr.appendChild(m);var x=e.clientX-r.left,y=e.clientY-r.top;x=Math.min(x,r.width-m.offsetWidth-6);y=Math.min(y,r.height-m.offsetHeight-56);m.style.left=Math.max(4,x)+"px";m.style.top=Math.max(4,y)+"px"}
+function ctxMenu(e,n){
+  closeMenu();var inBin=X.cwd===ROOT.bin,m=h("div",{class:"menu",role:"menu"});
+  function it(lbl,key,fn,dis){var b=h("button",{type:"button",role:"menuitem"},[h("span",{text:lbl}),h("small",{text:key||""})]);if(dis)b.disabled=true;b.addEventListener("click",function(){closeMenu();fn()});m.appendChild(b)}
+  if(n){
+    if(inBin){it("Restaurar","",doRestore)}
+    else{it("Abrir","Enter",function(){openNode(n)});m.appendChild(h("hr"));it("Recortar","Ctrl+X",function(){clip("cut")});it("Copiar","Ctrl+C",function(){clip("copy")});it("Renomear","F2",startRename,X.sel.length!==1);it("Excluir","Delete",doDelete)}
+  } else {
+    if(!inBin){it("Nova pasta","Ctrl+Shift+N",newFolder);it("Colar","Ctrl+V",paste,!CLIP)}
+    it(SHOWEXT?"Esconder extensões":"Mostrar extensões","",toggleExt);
+  }
+  menuEl=m;placeMenu(m,e);emit("ctx",{});
+}
+function viewMenu(e){
+  closeMenu();var m=h("div",{class:"menu",role:"menu"});
+  m.appendChild(h("button",{type:"button",disabled:"disabled"},[h("span",{text:"Mostrar ›"})]));
+  var b=h("button",{type:"button",role:"menuitemcheckbox","aria-checked":SHOWEXT?"true":"false"},[h("span",{text:(SHOWEXT?"✓ ":"   ")+"Extensões de nomes de arquivos"})]);
+  b.addEventListener("click",function(){closeMenu();toggleExt()});m.appendChild(b);
+  menuEl=m;placeMenu(m,e);
+}
+function toggleExt(){SHOWEXT=!SHOWEXT;renderX();emit("ext",{on:SHOWEXT});toast(SHOWEXT?"Agora o final do nome aparece: .jpg, .pdf, .exe…":"Extensões escondidas de novo.")}
+function openNode(n){
+  if(n.type==="folder"){if(!W.explorer)openApp("explorer",{at:n.id,via:"open"});else{restoreWin("explorer");focus("explorer","open");go(n.id)}return}
+  var k=kindOf(n.name);
+  if(k==="exe"){alertBox("Pare! Isto é um programa disfarçado","“"+n.name+"” termina em .exe: é um programa, não um "+(n.fake==="pdf"?"PDF":"foto")+". Num computador de verdade, abrir um arquivo assim pode instalar um vírus ou roubar suas senhas. Aqui é só treino, nada aconteceu. Na dúvida: não abra, apague e avise quem mandou por outro caminho.",true);emit("exe-open",{id:n.id});return}
+  if(k==="img")openApp("viewer",{node:n,title:display(n)+" · Fotos"});
+  else if(k==="txt")openApp("reader",{node:n,title:display(n)+" · Bloco de Notas"});
+  else openApp("reader",{node:n,title:display(n)});
+}
+function buildViewer(rec,n){var c=(n&&n.pic)||["#3a86c8",display(n)];rec.body.appendChild(h("div",{class:"preview"},[h("div",{class:"pic",style:"background:linear-gradient(135deg,"+c[0]+",#1b2a40)",text:c[1]})]))}
+function buildReader(rec,n){var k=kindOf(n.name),txt=n.body||(k==="audio"?"(Aqui tocaria uma música.)":k==="doc"?"(Documento do Word. A gente abre o Word de verdade na Aula 4.)":k==="xls"?"(Planilha do Excel. A gente abre o Excel na Aula 6.)":"(arquivo de treino)");rec.body.appendChild(h("div",{class:"doc",text:txt}))}
+
+/* ---------- Paint, Bloco de Notas, Calculadora ---------- */
+function buildPaint(rec){
+  var cv=h("canvas",{width:"640",height:"400","aria-label":"Área de desenho"}),c=cv.getContext("2d"),color="#1b1b1b",size=5;
+  c.fillStyle="#fff";c.fillRect(0,0,640,400);c.lineCap="round";c.lineJoin="round";
+  var tools=h("div",{class:"ptools"});
+  ["#1b1b1b","#e74856","#ff8c00","#ffb900","#16c60c","#0078d4","#8e44ad","#ffffff"].forEach(function(col,i){var s=h("button",{class:"sw"+(i?"":" on"),type:"button","aria-label":"Cor "+(i+1),style:"background:"+col});s.addEventListener("click",function(){color=col;$$(".sw",tools).forEach(function(x){x.classList.toggle("on",x===s)})});tools.appendChild(s)});
+  var big=h("button",{class:"xb",type:"button",text:"Pincel grosso"});big.addEventListener("click",function(){size=size===5?14:5;big.textContent=size===5?"Pincel grosso":"Pincel fino"});tools.appendChild(big);
+  var clr=h("button",{class:"xb",type:"button",text:"Limpar"});clr.addEventListener("click",function(){c.fillStyle="#fff";c.fillRect(0,0,640,400)});tools.appendChild(clr);
+  rec.body.appendChild(tools);rec.body.appendChild(h("div",{class:"pcan"},[cv]));
+  var on=false,lx,ly;function pt(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*400/r.height]}
+  cv.addEventListener("pointerdown",function(e){on=true;var p=pt(e);lx=p[0];ly=p[1];try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener("pointermove",function(e){if(!on)return;var p=pt(e);c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(lx,ly);c.lineTo(p[0],p[1]);c.stroke();lx=p[0];ly=p[1]});
+  cv.addEventListener("pointerup",function(){if(on){on=false;emit("draw",{})}});
+}
+function buildNotepad(rec){rec.body.appendChild(h("div",{class:"mbar"},[h("span",{text:"Arquivo"}),h("span",{text:"Editar"}),h("span",{text:"Exibir"})]));var t=h("textarea",{class:"note","aria-label":"Texto","spellcheck":"false",placeholder:"Escreva aqui…"});t.addEventListener("keydown",function(e){e.stopPropagation()});rec.body.appendChild(t)}
+function buildCalc(rec){
+  var d=h("div",{style:"font:300 34px 'Segoe UI',sans-serif;text-align:right;padding:12px 14px;background:#f3f3f3",text:"0"}),g=h("div",{style:"display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;flex:1;background:#f3f3f3"}),cur="0";
+  "7 8 9 ÷ 4 5 6 × 1 2 3 − C 0 = +".split(" ").forEach(function(k){var b=h("button",{type:"button",text:k,style:"border:0;border-radius:5px;background:"+(k==="="?"#0067c0;color:#fff":"#fff")+";font-size:18px"});b.addEventListener("click",function(){
+    if(k==="C")cur="0";else if(k==="="){try{var v=Function('"use strict";return ('+cur.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-")+")")();cur=String(Math.round(v*1000)/1000)}catch(_){cur="Erro"}}
+    else cur=(cur==="0"||cur==="Erro")&&/\d/.test(k)?k:cur+k;d.textContent=cur});g.appendChild(b)});
+  rec.body.appendChild(d);rec.body.appendChild(g);
+}
+
+/* ---------- avisos ---------- */
+function alertBox(t,msg,red){var ok=h("button",{type:"button",text:"OK"});var a=h("div",{class:"alert"+(red?" red":""),role:"alertdialog"},[h("div",null,[h("h4",{text:t}),h("p",{text:msg}),h("div",{class:"ab"},[ok])])]);ok.addEventListener("click",function(){a.remove()});scr.appendChild(a);setTimeout(function(){ok.focus()},20)}
+var tt=null;function toast(m){var o=$(".toast",scr);if(o)o.remove();var t=h("div",{class:"toast",role:"status",text:m});scr.appendChild(t);clearTimeout(tt);tt=setTimeout(function(){t.remove()},3200)}
+scr.addEventListener("click",function(){closeMenu();closeStart()});
+scr.addEventListener("contextmenu",function(e){if(!e.target.closest(".win"))e.preventDefault()});
+setInterval(function(){var d=new Date();$("#clock").innerHTML="";$("#clock").appendChild(h("span",{text:d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}));$("#clock").appendChild(h("span",{text:d.toLocaleDateString("pt-BR")}))},1000);
+
+/* ---------- missões ---------- */
+function inFolder(id,pid){var n=get(id);return !!n&&n.parent===pid}
+function catIn(cat,pid){return Object.keys(FS).map(get).filter(function(n){return n.cat===cat&&n.parent!==ROOT.bin&&!n.orig})}
+var MODES={
+ mesa:{title:"Área de trabalho",tag:"Missão 1 · Janelas",keys:["Alt + Tab","Tecla do Windows"],
+  setup:function(){baseFS()},
+  ms:[
+   {t:"Abra o menu Iniciar.",h:"É o botão com o símbolo do Windows (quatro quadradinhos azuis), no meio da barra lá embaixo.",ok:function(e){return e==="start-open"}},
+   {t:"Abra o Paint pelo menu Iniciar.",h:"Clique no Paint dentro do menu. Também dá para digitar “paint” na pesquisa.",ok:function(e,d){return e==="open"&&d.app==="paint"}},
+   {t:"Rabisque alguma coisa no Paint.",h:"Segure o botão esquerdo do mouse e arraste dentro da folha branca.",ok:function(e){return e==="draw"}},
+   {t:"Minimize o Paint.",h:"Botão “–” no canto de cima, à direita. A janela vai para a barra de tarefas; ela não fecha.",ok:function(e,d){return e==="min"&&d.app==="paint"}},
+   {t:"Abra o Bloco de Notas.",h:"Pelo Iniciar ou pelo ícone azul de caderno na barra de tarefas.",ok:function(e,d){return e==="open"&&d.app==="notepad"}},
+   {t:"Volte para o Paint clicando nele na barra de tarefas.",h:"O seu desenho continua lá: minimizar não apaga.",ok:function(e,d){return e==="focus"&&d.app==="paint"&&d.via==="taskbar"}},
+   {t:"Maximize o Paint.",h:"Botão “▢”, do lado do “–”. A janela ocupa a tela toda. Clique de novo para voltar ao tamanho de antes.",ok:function(e,d){return e==="max"&&d.app==="paint"}},
+   {t:"Use o Alt + Tab para ir até o Bloco de Notas.",h:"Aqui é o botão “Alt + Tab” da barra. No computador de verdade: segure Alt e aperte Tab até chegar na janela, e solte.",ok:function(e,d){return e==="alttab"&&d.app==="notepad"}},
+   {t:"Feche todas as janelas.",h:"Botão “✕”, no canto de cima à direita de cada janela.",ok:function(e,d){return e==="close"&&d.left===0}}
+  ]},
+ pastas:{title:"Minha Vitrine",tag:"Missão 2 · Pastas",keys:["Ctrl + C copiar","Ctrl + V colar","F2 renomear","Delete excluir"],
+  setup:function(){var b=baseFS();file(b.mp,"Novo Documento de Texto.txt",{body:"anotações da aula"});file(b.mp,"lixo.txt",{body:"Era importante, afinal!"})},
+  ms:[
+   {t:"Abra o Explorador de Arquivos.",h:"O ícone de pasta amarela na barra de tarefas ou na área de trabalho.",ok:function(e,d){return e==="open"&&d.app==="explorer"}},
+   {t:"Vá até Documentos e entre na “Minha pasta”.",h:"No computador do laboratório, ela tem o seu nome. Use a coluna da esquerda ou dê dois cliques nas pastas.",ok:function(e,d){return e==="nav"&&d.to===ROOT.minha}},
+   {t:"Crie uma pasta nova chamada Minha Vitrine.",h:"Botão azul “＋ Nova pasta”. Digite o nome e aperte Enter.",ok:function(){return !!findKid(ROOT.minha,"Minha Vitrine")}},
+   {t:"Copie a ficha-dispositivo e cole dentro da Minha Vitrine.",h:"Selecione a ficha, Copiar, entre na Minha Vitrine, Colar. Copiar deixa o original onde estava.",ok:function(){var v=findKid(ROOT.minha,"Minha Vitrine");return !!v&&findByName(v.id,/^ficha-dispositivo/i).length>0}},
+   {t:"Renomeie “Novo Documento de Texto” para anotacoes.",h:"Volte para a Minha pasta, clique uma vez no arquivo e use Renomear (ou F2).",ok:function(){return findByName(ROOT.minha,/^anota[cç][oõ]es\.txt$/i).length>0}},
+   {t:"Exclua o arquivo lixo.",h:"Selecione e clique em Excluir (ou aperte Delete). Ele vai para a Lixeira.",ok:function(){return findByName(ROOT.bin,/^lixo\.txt$/i).length>0}},
+   {t:"Ops, era importante! Restaure o lixo pela Lixeira.",h:"Abra a Lixeira (na esquerda ou na área de trabalho), selecione o arquivo e clique em Restaurar.",ok:function(){return findByName(ROOT.minha,/^lixo\.txt$/i).length>0}}
+  ]},
+ bagunca:{title:"Arrumar a bagunça",tag:"Missão 3 · Primeiro dia na loja",keys:["Arraste para a pasta","Ctrl + X recortar","Ctrl + V colar","Ctrl + clique: vários"],
+  setup:function(){
+   var b=baseFS(),L=folder(b.docs,"Bagunça da Loja");ROOT.loja=L.id;
+   [["bolo-de-pote-chocolate.jpg","#6b3e26","Bolo de pote · chocolate"],["bolo-de-pote-ninho.jpg","#d9b48f","Bolo de pote · ninho"],["vitrine-de-natal.jpg","#c0392b","Vitrine de Natal"],["fachada-da-loja.jpg","#2e86de","Fachada da loja"],["WhatsApp Image 2026-12-01.jpg","#16a085","Foto do zap"]].forEach(function(p){file(L,p[0],{cat:"foto",pic:[p[1],p[2]]})});
+   ["pedido-dona-francisca.txt","pedido-seu-antonio.txt","pedido-escola-do-bairro.txt"].forEach(function(n){file(L,n,{cat:"pedido",body:"Pedido de treino: 10 bolos de pote."})});
+   ["precos-dezembro.xlsx","precos-novembro.xlsx","tabela-de-precos-bolos.txt"].forEach(function(n){file(L,n,{cat:"preco"})});
+   ["bolo-de-pote-chocolate - Cópia.jpg","pedido-seu-antonio - Cópia.txt"].forEach(function(n){file(L,n,{cat:"copia",pic:["#888","Cópia repetida"],body:"Cópia repetida."})});
+   var iv=file(L,"pedido-dona-ivone.txt",{cat:"pedido",ivone:1,body:"Pedido da Dona Ivone: 20 bolos para o Natal!"});trash(iv);
+  },
+  ms:[
+   {t:"Abra a pasta “Bagunça da Loja”, em Documentos.",h:"É o computador da loja onde você começou a trabalhar hoje. Tá tudo misturado!",ok:function(e,d){return e==="nav"&&d.to===ROOT.loja}},
+   {t:"Crie três pastas: Fotos, Pedidos e Preços.",h:"Dentro da Bagunça da Loja. “＋ Nova pasta”, digite o nome, Enter. Três vezes.",ok:function(){return ["Fotos","Pedidos","Preços"].every(function(n){return !!findKid(ROOT.loja,n)})}},
+   {t:"Leve todas as fotos para a pasta Fotos.",h:"Arraste cada foto até a pasta. Ou: selecione, Recortar, entre em Fotos, Colar. Com Ctrl + clique você seleciona várias.",ok:function(){var f=findKid(ROOT.loja,"Fotos");return !!f&&catIn("foto").every(function(n){return isInside(n.id,f.id)})}},
+   {t:"Leve os pedidos para a pasta Pedidos.",h:"Os arquivos que começam com “pedido”.",ok:function(){var f=findKid(ROOT.loja,"Pedidos");return !!f&&catIn("pedido").filter(function(n){return n.name.indexOf("ivone")<0}).every(function(n){return isInside(n.id,f.id)})}},
+   {t:"Leve as tabelas de preço para a pasta Preços.",h:"Os que falam de “preços”. Repare: um é de planilha (Excel) e outro é de texto.",ok:function(){var f=findKid(ROOT.loja,"Preços");return !!f&&catIn("preco").every(function(n){return isInside(n.id,f.id)})}},
+   {t:"Apague as cópias repetidas.",h:"As que têm “Cópia” no nome. O original continua guardado.",ok:function(){return catIn("copia").length===0}},
+   {t:"Seu Raimundo apagou sem querer o pedido da Dona Ivone. Restaure e guarde em Pedidos.",h:"Abra a Lixeira, Restaurar. Depois leve o arquivo para a pasta Pedidos.",ok:function(){var f=findKid(ROOT.loja,"Pedidos"),iv=Object.keys(FS).map(get).filter(function(n){return n.ivone})[0];return !!f&&!!iv&&isInside(iv.id,f.id)&&catIn("pedido").every(function(n){return isInside(n.id,f.id)})}}
+  ]},
+ golpe:{title:"Golpe da extensão",tag:"Missão 4 · Alerta de golpe",keys:["Exibir › Mostrar","Extensões de nomes de arquivos"],
+  setup:function(){
+   var b=baseFS(),D=b.down;
+   file(D,"foto-da-festa.jpg",{pic:["#e67e22","Foto da festa"]});
+   file(D,"comprovante-pix.pdf.exe",{fake:"pdf",bad:1});
+   file(D,"boleto-loja.pdf",{body:"Boleto de treino (é PDF de verdade)."});
+   file(D,"promocao-de-natal.jpg.exe",{fake:"img",bad:1});
+   file(D,"musica-do-gas.mp3");
+   file(D,"curriculo-modelo.docx");
+  },
+  ms:[
+   {t:"Abra a pasta Downloads.",h:"No Explorador de Arquivos, coluna da esquerda. É para onde vai tudo o que se baixa da internet e do zap.",ok:function(e,d){return e==="nav"&&d.to===ROOT.down}},
+   {t:"Olhe os ícones e os nomes. Algum parece estranho? Converse com a dupla.",h:"Por enquanto, não abra nada. Depois da conversa, clique no botão “Já conversamos”.",btn:"Já conversamos",ok:function(e){return e==="explained"}},
+   {t:"Ligue: Exibir › Mostrar › Extensões de nomes de arquivos.",h:"Agora aparece o final de cada nome: .jpg é foto, .pdf é documento, .exe é PROGRAMA.",ok:function(){return SHOWEXT}},
+   {t:"Ache os 2 arquivos que fingem ser outra coisa e exclua, sem abrir.",h:"O ícone pode mentir. O fim do nome, não. Dois nomes têm duas extensões, e a última é .exe.",ok:function(){return Object.keys(FS).map(get).filter(function(n){return n.bad&&n.parent!==ROOT.bin}).length===0}},
+   {t:"Conte para a sua dupla: como você descobriu?",h:"Depois clique no botão “Já expliquei para a minha dupla”.",btn:"Já expliquei para a minha dupla",ok:function(e){return e==="explained"}}
+  ]}
+};
+var Mission={mode:"mesa",i:0,
+ start:function(m){
+   this.mode=m;this.i=0;Object.keys(W).forEach(function(k){closeWin(k,true)});X=null;closeStart();closeMenu();if(altEl){altEl.remove();altEl=null}
+   $$(".alert,.toast",scr).forEach(function(a){a.remove()});
+   MODES[m].setup();cascade=0;renderDesktop();renderTaskbar();
+   $$("[data-mode]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.mode===m?"true":"false")});
+   $("#mtitle").textContent=MODES[m].title;$("#mtag").textContent=MODES[m].tag;$("#mmsg").textContent="";
+   var k=$("#mkeys");k.innerHTML="";MODES[m].keys.forEach(function(x){k.appendChild(h("kbd",{text:x}))});
+   this.draw();
+ },
+ draw:function(){
+   var M=MODES[this.mode],ms=M.ms,i=this.i,l=$("#mlist");l.innerHTML="";
+   ms.forEach(function(m,k){l.appendChild(h("li",{class:k<i?"done":k===i?"cur":""},[h("b",{text:k<i?"✓":String(k+1)}),h("span",{text:m.t})]))});
+   $("#mprog").style.width=(100*i/ms.length)+"%";
+   if(i<ms.length){$("#mnow").textContent=ms[i].t;$("#mhint").textContent=ms[i].h}
+   else{$("#mnow").textContent="Missão completa!";$("#mhint").textContent=this.mode==="golpe"?"Regra para levar: ícone engana, o fim do nome não. Arquivo que veio do nada e termina em .exe, não abra.":"Quer mais? Escolha outra missão lá em cima, ou recomece esta para treinar de novo."}
+   var cb=i<ms.length&&ms[i].btn;$("#done").hidden=!cb;if(cb)$("#done").textContent=cb;
+ },
+ check:function(ev,d){
+   var ms=MODES[this.mode].ms,adv=false;
+   while(this.i<ms.length&&ms[this.i].ok(ev,d)){this.i++;adv=true;ev="";d={}}
+   if(adv){good();$("#mmsg").textContent=this.i<ms.length?"Isso! Próximo passo.":"Missão completa! Muito bem.";if(this.i>=ms.length)setTimeout(function(){tone(1046,220)},240);this.draw()}
+ }
+};
+$$("[data-mode]").forEach(function(b){b.addEventListener("click",function(){Mission.start(b.dataset.mode)})});
+$("#reset").addEventListener("click",function(){Mission.start(Mission.mode)});
+$("#touch").addEventListener("click",function(){TOUCH=!TOUCH;this.setAttribute("aria-pressed",TOUCH?"true":"false");scr.classList.toggle("touch",TOUCH);toast(TOUCH?"Modo toque: um toque seleciona, outro toque abre.":"Modo mouse: clique duplo para abrir.")});
+$("#done").addEventListener("click",function(){emit("explained",{})});
+var q=(location.hash||"").replace("#","");
+Mission.start(MODES[q]?q:"mesa");
+})();
+</script>
+</body></html>
