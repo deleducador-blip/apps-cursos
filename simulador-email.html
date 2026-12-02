@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Simulador de E-mail · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Simulador de E-mail · Aula 8 de dezembro (Informática Básica, CUCA Mondubim).
+   Ler o anúncio da vaga, escrever, anexar o currículo em PDF, conferir antes de enviar,
+   baixar o comprovante (PNG) e achar a resposta no Spam. Tem um e-mail golpe de vaga para reconhecer.
+   Nada é guardado nem enviado: o arquivo anexado não sai do computador; recarregar a página zera tudo.
+   Nomes, lojas e endereços são inventados. */
+:root{--bg:#0f1420;--surface:#1a2234;--fg:#f5f7fa;--muted:#b8c2d6;--line:#384561;--c:#ff8a3d;--c2:#38d6f0;--ok:#4ce094;--bad:#ff6b6b;--gold:#ffd166;
+  --mail:#f7f8fb;--mail2:#ffffff;--ink:#1b2333;--ink2:#5a6478;--mline:#dde2ec;--sel:#e3f3fb;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 18px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding:10px 16px 40px}
+main{max-width:1440px;margin:0 auto;display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-top:4px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c2)}
+h1{font:900 clamp(34px,5vw,56px)/.95 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:6px 0 0}
+h1 span{color:var(--c)}
+.note{color:var(--muted);font-size:15px}
+button,input,textarea{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.btn{font:800 18px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 16px;min-height:52px;cursor:pointer;touch-action:manipulation;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--c)}
+.btn.main{background:var(--c);border-color:var(--c);color:#111}
+.btn.small{font-size:16px;min-height:44px;padding:6px 14px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* ===== entrar ===== */
+.login{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:28px;display:grid;gap:16px;max-width:720px}
+.login h2{font:900 40px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase}
+.login label{font-weight:700}
+.login input{font-size:22px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;list-style:none;padding:0;counter-reset:s}
+.steps li{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c2);color:#111;font-weight:800;margin-right:6px}
+
+/* ===== janela do e-mail ===== */
+.app{background:var(--mail);color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0/.45);display:grid;grid-template-rows:auto 1fr;min-height:calc(100vh - 150px)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#e9edf5;border-bottom:1px solid var(--mline);flex-wrap:wrap}
+.logo{font:900 26px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:#d0611d;letter-spacing:.02em}
+.logo small{font:500 11px "JetBrains Mono",monospace;color:var(--ink2);margin-left:6px;letter-spacing:.06em}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink2)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1f8fae;color:#fff;font-weight:800}
+.mbtn{font:700 16px "Hanken Grotesk",sans-serif;border:1px solid #b9c1d1;background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer}
+.mbtn:hover{border-color:#1f8fae}
+.mbtn.go{background:#1f8fae;border-color:#1f8fae;color:#fff}
+.mbtn.out{border-color:#c62828;color:#c62828}
+.body{display:grid;grid-template-columns:220px 340px minmax(0,1fr);min-height:0}
+@media(max-width:1100px){.body{grid-template-columns:200px minmax(0,1fr)}.list{grid-column:2}.read{grid-column:1/-1}}
+@media(max-width:700px){.body{grid-template-columns:1fr}.list,.read{grid-column:1}}
+.side{padding:14px;display:grid;gap:6px;align-content:start;border-right:1px solid var(--mline)}
+.compose-btn{font:800 18px "Hanken Grotesk",sans-serif;background:#ffd8bf;border:0;color:#5a2a00;border-radius:16px;padding:14px;cursor:pointer;margin-bottom:8px;min-height:56px}
+.compose-btn:hover{background:#ffc79f}
+.fold{display:flex;justify-content:space-between;align-items:center;font:600 17px "Hanken Grotesk",system-ui,sans-serif;padding:10px 12px;border-radius:999px;border:0;background:none;color:var(--ink);cursor:pointer;text-align:left}
+.fold[aria-pressed=true]{background:var(--sel);font-weight:800}
+.fold b{font:700 13px "JetBrains Mono",monospace;background:#1f8fae;color:#fff;border-radius:999px;padding:2px 8px}
+.fold b.zero{display:none}
+.fold.ping{animation:ping 1s 3}
+@keyframes ping{50%{background:#ffe9a8}}
+.list{border-right:1px solid var(--mline);overflow:auto;background:var(--mail2)}
+.list h3{font:800 14px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:12px 14px 6px}
+.item{display:grid;gap:2px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--mline);background:none;padding:12px 14px;cursor:pointer;color:var(--ink);font-size:16px}
+.item:hover{background:#f1f5fb}
+.item.on{background:var(--sel)}
+.item.unread .who,.item.unread .sub{font-weight:800}
+.item .who{display:flex;justify-content:space-between;gap:8px}
+.item .who small{color:var(--ink2);font-weight:500;white-space:nowrap}
+.item .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .pre{color:var(--ink2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:18px 14px;color:var(--ink2);font-size:16px}
+.read{padding:20px 24px;overflow:auto;background:var(--mail2);display:grid;gap:14px;align-content:start}
+.read h2{font:800 26px/1.15 "Hanken Grotesk",sans-serif}
+.head{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;font-size:16px}
+.head .av{width:44px;height:44px}
+.head .addr{color:var(--ink2);font:500 14px "JetBrains Mono",monospace;word-break:break-all}
+.msg{font-size:18px;line-height:1.55;display:grid;gap:10px}
+.msg p{max-width:68ch}
+.att{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--mline);border-radius:12px;padding:8px 12px;background:#fbfcfe;font-size:16px;cursor:pointer;color:var(--ink)}
+.att i,.chip i{font-style:normal;font:700 12px "JetBrains Mono",monospace;padding:4px 6px;border-radius:6px;color:#fff;background:#2b5fb4}
+.att i.pdf,.chip i.pdf{background:#c62828}.att i.exe,.chip i.exe{background:#444}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.92em;word-break:break-all}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.spot{font:inherit;background:none;border:0;border-bottom:2px dashed transparent;color:inherit;cursor:pointer;padding:0 1px;text-align:left}
+.hunt .spot{border-bottom-color:#e0a400}
+.spot.found{background:#fff1b8;border-bottom-color:#e0a400}
+.huntbox{background:#fff8e1;border:1px solid #f0d27a;border-radius:12px;padding:10px 14px;font-size:16px;line-height:1.5}
+.huntbox #hunt-n{font:700 14px "JetBrains Mono",monospace;background:#f0d27a;border-radius:999px;padding:1px 8px;margin:0 4px}
+.huntbox b{color:#8a5a00}
+.tip{background:#e9f6fb;border:1px solid #9fd3e6;border-radius:12px;padding:10px 14px;font-size:16px}
+.tip.warn{background:#fff1f0;border-color:#f3b2ad}
+.tip.good{background:#eaf8ef;border-color:#9fdbb4}
+
+/* ===== escrever ===== */
+.form{display:grid;gap:10px}
+.field{display:grid;grid-template-columns:96px 1fr;align-items:center;border-bottom:1px solid var(--mline);gap:8px}
+.field label{font:700 16px "Hanken Grotesk",sans-serif;color:var(--ink2)}
+.field input{border:0;background:none;font-size:19px;padding:12px 4px;color:var(--ink);width:100%}
+.field input:focus{outline:none;background:#f4f9fc}
+.form textarea{border:1px solid var(--mline);border-radius:12px;font-size:19px;line-height:1.5;padding:12px;min-height:220px;resize:vertical;color:var(--ink);background:#fff}
+.attrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--mline);border-radius:12px;padding:6px 6px 6px 10px;background:#fbfcfe;font-size:16px}
+.chip button{border:0;background:#eef1f6;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:18px}
+.hidefile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.check{border:2px solid #1f8fae;border-radius:16px;padding:14px 16px;display:grid;gap:10px;background:#f6fbfd}
+.check h3{font:900 26px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:#14708a}
+.check ul{list-style:none;padding:0;display:grid;gap:8px}
+.check li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;font-size:17px}
+.check li i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#2e9d5f}
+.check li.w i{background:#e0a400}
+.check li.x i{background:#c62828}
+.check li small{display:block;color:var(--ink2)}
+
+/* ===== enviado / comprovante ===== */
+.done{display:grid;gap:14px}
+.done .big{font:900 44px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:#2e9d5f}
+.done canvas,.done img{max-width:100%;border-radius:12px;border:1px solid var(--mline)}
+
+/* ===== saiu ===== */
+.out-screen{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:28px;display:grid;gap:14px;max-width:760px}
+.out-screen h2{font:900 44px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:var(--ok)}
+
+.toast{position:fixed;right:18px;bottom:18px;max-width:420px;background:#111827;color:#fff;border:2px solid var(--gold);border-radius:14px;padding:12px 16px;font-size:17px;box-shadow:0 10px 30px rgb(0 0 0/.5);z-index:9}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+</style></head>
+<body>
+<main>
+  <div class="top">
+    <div><span class="tag">Informática Básica · Aula 8 · Meu currículo vai por e-mail</span>
+      <h1>Simulador <span>de E-mail</span></h1></div>
+    <p class="note">Treino. Nada sai deste computador: o arquivo que você anexa fica aqui.</p>
+  </div>
+
+  <!-- entrar -->
+  <section class="login" id="login">
+    <h2>Antes de começar</h2>
+    <ol class="steps">
+      <li>Leia o anúncio da vaga na Caixa de entrada.</li>
+      <li>Escreva o e-mail e anexe o seu currículo em PDF.</li>
+      <li>Confira antes de enviar.</li>
+      <li>Baixe o comprovante e salve na Minha Vitrine.</li>
+    </ol>
+    <label for="nome">Seu nome (vai na assinatura e no comprovante)</label>
+    <input id="nome" autocomplete="off" maxlength="40" placeholder="Ex.: Ana Beatriz">
+    <div class="attrow">
+      <button class="btn main" type="button" id="enter">Entrar no simulador</button>
+      <span class="note">Não precisa de senha. Não é e-mail de verdade.</span>
+    </div>
+  </section>
+
+  <!-- saiu -->
+  <section class="out-screen" id="out" hidden>
+    <h2>Você saiu da conta</h2>
+    <p>Em computador que outras pessoas usam (CUCA, lan house, trabalho), <b>sempre clique em Sair</b> no fim. Se não sair, a próxima pessoa abre o seu e-mail.</p>
+    <p class="note">No celular que é só seu, pode ficar conectado. Mas use senha ou digital na tela de bloqueio.</p>
+    <div class="attrow"><button class="btn" type="button" id="back-in">Entrar de novo</button><button class="btn" type="button" id="restart">Recomeçar para outra pessoa</button></div>
+  </section>
+
+  <!-- e-mail -->
+  <section class="app" id="app" hidden aria-label="Simulador de e-mail">
+    <div class="bar">
+      <span class="logo">Correio <small>simulador</small></span>
+      <div class="me"><span id="me-name"></span><span class="av" id="me-av">?</span>
+        <button class="mbtn out" type="button" id="logout">Sair</button></div>
+    </div>
+    <div class="body">
+      <nav class="side" aria-label="Pastas">
+        <button class="compose-btn" type="button" id="compose">✏️ Escrever</button>
+        <button class="fold" type="button" data-f="entrada" aria-pressed="true">Caixa de entrada <b id="n-entrada">0</b></button>
+        <button class="fold" type="button" data-f="enviados" aria-pressed="false">Enviados <b id="n-enviados" class="zero">0</b></button>
+        <button class="fold" type="button" data-f="spam" aria-pressed="false">Spam <b id="n-spam">0</b></button>
+      </nav>
+      <div class="list" id="list" aria-live="polite"></div>
+      <div class="read" id="read"></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <p class="note">CUCA Mondubim · Informática Básica · dezembro de 2026 · Lojas, pessoas e endereços inventados.</p>
+    <a class="btn small" href="index.html">‹ Todos os apps</a>
+  </div>
+</main>
+<div class="toast" id="toast" hidden role="status"></div>
+<input type="file" id="file" class="hidefile" tabindex="-1" aria-hidden="true">
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim()}
+function hora(d){d=d||new Date();return (d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes()}
+function data(d){d=d||new Date();return (d.getDate()<10?"0":"")+d.getDate()+"/"+(d.getMonth()<9?"0":"")+(d.getMonth()+1)+"/"+d.getFullYear()}
+function kb(n){return n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1024/1024).toFixed(1).replace(".",",")+" MB"}
+
+/* sons curtos */
+var AC=null;function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}}catch(e){}return AC}
+function tone(f,d,v){var a=ctx();if(!a)return;try{var o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d/1000);o.stop(a.currentTime+d/1000)}catch(e){}}
+function good(){tone(660,120);setTimeout(function(){tone(880,160)},110)}
+function soft(){tone(220,160,.035)}
+function ding(){tone(988,120);setTimeout(function(){tone(1319,200)},120)}
+function fanfare(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){tone(f,i===3?320:140,.06)},i*120)})}
+
+var VAGA="selecao@armarinhoestrela.com.br";
+var FAKE="rh.armarinhoestrela@gmail-vagas.com";
+var ASSUNTO="Currículo – Vaga temporária";
+
+var nome="",folder="entrada",openId=null,toastT=null,nid=10,replyTimer=null;
+var mails=[];
+function seed(){
+  mails=[
+    {id:1,f:"entrada",unread:true,from:"Armarinho Estrela · Seleção",addr:VAGA,when:"16/12 · 18:02",sub:"Vagas temporárias de Natal: envie seu currículo",kind:"vaga"},
+    {id:2,f:"entrada",unread:true,from:"RH Armarinho Estrela",addr:FAKE,when:"16/12 · 21:40",sub:"PARABÉNS!! Você foi APROVADO(A) – pague o cadastro HOJE",kind:"golpe"},
+    {id:3,f:"entrada",unread:true,from:"Rede CUCA · Mondubim",addr:"avisos@cuca.exemplo",when:"17/12 · 07:30",sub:"Hoje é dia de mostra e confraternização!",kind:"cuca"}
+  ];
+}
+var draft=null,att=null,lastSent=null,huntFound={};
+
+/* ---------- conteúdos ---------- */
+function bodyOf(m){
+  if(m.kind==="vaga")return '<p>Olá!</p><p>O <b>Armarinho Estrela</b>, aqui no Mondubim, está contratando para dezembro e janeiro:</p>'+
+    '<p>• Vendedor(a) temporário(a)<br>• Repositor(a) de estoque<br>• Embalador(a) de presentes</p>'+
+    '<p>Envie o seu currículo <b>em PDF</b> para <b class="mono">'+VAGA+'</b>, com o assunto <b>'+ASSUNTO+'</b>.</p>'+
+    '<p>Não cobramos nenhuma taxa. Primeiro emprego é bem-vindo.</p><p>Até logo,<br>Joana · Seleção · Armarinho Estrela</p>';
+  if(m.kind==="golpe")return '<div class="huntbox" id="huntbox"><b>Caça às pistas:</b> toque no que faz você desconfiar. <span id="hunt-n">0 de 5</span><span id="hunt-msg"></span></div>'+
+    '<div class="msg hunt">'+
+    '<p><button class="spot" data-k="1" data-tip="Ninguém foi aprovado sem nem mandar currículo. Prêmio que cai do céu é isca.">PARABÉNS!!! Você foi APROVADO(A) para a vaga de Natal 🎉🎉</button></p>'+
+    '<p>Para garantir a sua vaga, <button class="spot" data-k="2" data-tip="Empresa séria não cobra taxa para contratar. O anúncio de verdade até avisa: não cobramos taxa.">pague a taxa de cadastro de R$ 39,90 no Pix</button> '+
+    '<button class="spot" data-k="3" data-tip="Pressa: “até meia-noite” serve para você não parar para pensar.">até meia-noite de hoje</button>.</p>'+
+    '<p>Depois baixe e preencha a ficha em anexo.</p></div>'+
+    '<div><button class="att spot" data-k="4" data-tip="ficha.pdf.exe: termina em .exe, é um programa, não um PDF. Nunca abra."><i class="exe">EXE</i> ficha_cadastro.pdf.exe · 2,3 MB</button></div>'+
+    '<p class="msg hunt" style="display:block">Enviado por: <button class="spot" data-k="5" data-tip="Olhe o endereço: termina em gmail-vagas.com, e não em armarinhoestrela.com.br, como no anúncio de verdade.">'+FAKE+'</button></p>';
+  if(m.kind==="cuca")return '<p>Bom dia, turma de Informática!</p><p>Hoje é a <b>última aula</b>: e-mail do currículo, mostra da <b>Minha Vitrine</b>, Termômetro de saída e, no fim, confraternização. 🎉</p><p>Deixe a sua pasta Minha Vitrine aberta para a turma ver.</p><p>Equipe da Rede CUCA</p><p class="tip">Repare: este é um aviso, sem link e sem pedido. Pode ler tranquilo.</p>';
+  if(m.kind==="sent")return '<p style="white-space:pre-wrap">'+esc(m.text)+'</p>'+(m.att?'<div><span class="att">'+icon(m.att.name)+' '+esc(m.att.name)+' · '+kb(m.att.size)+'</span></div>':'');
+  if(m.kind==="resp")return '<p>Olá, '+esc(nome)+'!</p><p>Recebemos o seu currículo, obrigada. Gostamos do seu perfil.</p><p>Você pode vir para uma conversa no <b>sábado, 19/12, às 9h</b>, aqui na loja? Por favor, <b>responda este e-mail confirmando</b>.</p><p>Até lá,<br>Joana · Seleção · Armarinho Estrela</p>'+
+    '<p class="tip">Ela caiu no Spam! Isso acontece com e-mail de verdade. Esperando resposta? Olhe sempre o Spam também.</p>';
+  if(m.kind==="bounce")return '<p><b>Não foi possível entregar a sua mensagem</b> para <span class="mono">'+esc(m.to)+'</span>: o endereço não existe.</p><p class="tip warn">Um ponto, uma letra ou um “.com” a mais e o e-mail não chega. Confira o endereço <b>letra por letra</b> com o anúncio e mande de novo.</p>';
+  if(m.kind==="golpeResp")return '<p>Recebemos seu currículo!!! Agora falta só o <b>Pix de R$ 39,90</b> da taxa de cadastro. Sem o Pix a vaga vai para outra pessoa.</p>'+
+    '<p class="tip warn">Você mandou o currículo para o endereço do e-mail golpe. Viu como eles respondem? Pressa e pedido de dinheiro. Não pague nada: apague e bloqueie. O endereço certo está no anúncio de verdade.</p>';
+  if(m.kind==="ok")return '<p>Perfeito, '+esc(nome)+'! Te esperamos no sábado. Traga um documento com foto.</p><p>Joana</p><p class="tip good">Desafio cumprido: você respondeu um recrutador. 🎉</p>';
+  return "";
+}
+function icon(n){var e=(String(n).split(".").pop()||"").toLowerCase();var c=e==="pdf"?"pdf":(e==="doc"||e==="docx"?"doc":(e==="exe"?"exe":"doc"));return '<i class="'+c+'">'+esc(e.toUpperCase().slice(0,4)||"ARQ")+'</i>'}
+
+/* ---------- desenho ---------- */
+function counts(){
+  ["entrada","spam"].forEach(function(f){var n=mails.filter(function(m){return m.f===f&&m.unread}).length;var b=$("#n-"+f);b.textContent=n;b.classList.toggle("zero",!n)});
+  var s=mails.filter(function(m){return m.f==="enviados"}).length;var bs=$("#n-enviados");bs.textContent=s;bs.classList.toggle("zero",!s);
+}
+function drawList(){
+  $$(".fold").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.f===folder)});
+  var L=$("#list"),ms=mails.filter(function(m){return m.f===folder}).reverse();
+  var title={entrada:"Caixa de entrada",enviados:"Enviados",spam:"Spam"}[folder];
+  L.innerHTML='<h3>'+title+'</h3>';
+  if(!ms.length){L.innerHTML+='<p class="empty">'+(folder==="enviados"?"Nada enviado ainda.":folder==="spam"?"O Spam está vazio. Quando esperar uma resposta, olhe aqui também.":"Nada por aqui.")+'</p>';}
+  ms.forEach(function(m){
+    var b=document.createElement("button");b.type="button";b.className="item"+(m.unread?" unread":"")+(m.id===openId?" on":"");
+    var pre=m.kind==="sent"?(m.att?"📎 "+m.att.name:"sem anexo"):(m.addr||"");
+    b.innerHTML='<span class="who"><span>'+esc(m.kind==="sent"?"Para: "+m.to:m.from)+'</span><small>'+esc(m.when)+'</small></span><span class="sub">'+esc(m.sub)+'</span><span class="pre">'+esc(pre)+'</span>';
+    b.addEventListener("click",function(){openMail(m.id)});
+    L.appendChild(b);
+  });
+  counts();
+}
+function openMail(id){
+  var m=mails.filter(function(x){return x.id===id})[0];if(!m)return;
+  openId=id;m.unread=false;draft=null;
+  var R=$("#read");
+  var head=m.kind==="sent"?
+    '<div class="head"><span class="av" style="background:#d0611d">'+esc(initial(nome))+'</span><div><b>Você</b> · '+esc(m.when)+'<div class="addr">Para: '+esc(m.to)+'</div></div></div>':
+    '<div class="head"><span class="av" style="background:'+(m.kind==="golpe"||m.kind==="golpeResp"?"#b23b3b":m.kind==="bounce"?"#666":"#1f8fae")+'">'+esc(initial(m.from))+'</span><div><b>'+esc(m.from)+'</b> · '+esc(m.when)+'<div class="addr">De: '+esc(m.addr)+'</div></div></div>';
+  var acts='';
+  if(m.kind==="vaga")acts='<div class="acts"><button class="mbtn go" type="button" data-a="reply">↩ Responder com o currículo</button><button class="mbtn" type="button" data-a="new">✏️ Escrever novo</button></div>';
+  if(m.kind==="golpe")acts='<div class="acts"><button class="mbtn" type="button" data-a="spam">🚫 Marcar como spam</button></div>';
+  if(m.kind==="resp")acts='<div class="acts"><button class="mbtn go" type="button" data-a="reply2">↩ Responder confirmando</button><button class="mbtn" type="button" data-a="notspam">Não é spam</button></div>';
+  if(m.kind==="golpeResp")acts='<div class="acts"><button class="mbtn" type="button" data-a="spam">🚫 Marcar como spam</button></div>';
+  if(m.kind==="bounce")acts='<div class="acts"><button class="mbtn go" type="button" data-a="retry">✏️ Mandar de novo</button></div>';
+  R.innerHTML='<h2>'+esc(m.sub)+'</h2>'+head+'<div class="msg">'+bodyOf(m)+'</div>'+acts;
+  $$("[data-a]",R).forEach(function(b){b.addEventListener("click",function(){act(b.dataset.a,m)})});
+  if(m.kind==="golpe")wireHunt();
+  drawList();
+}
+function initial(s){s=String(s||"?").trim();return (s[0]||"?").toUpperCase()}
+
+/* ---------- caça às pistas no e-mail golpe ---------- */
+function wireHunt(){
+  var sp=$$("#read .spot");
+  function upd(){var n=Object.keys(huntFound).length;$("#hunt-n").textContent=n+" de 5";if(n===5){$("#hunt-msg").innerHTML=' <b>Achou tudo!</b> Compare com o anúncio de verdade: lá não tem taxa, nem pressa, e o endereço é outro.';}}
+  sp.forEach(function(s){if(huntFound[s.dataset.k])s.classList.add("found");
+    s.addEventListener("click",function(){
+      if(!huntFound[s.dataset.k]){huntFound[s.dataset.k]=1;s.classList.add("found");good()}
+      $("#hunt-msg").textContent=" "+s.dataset.tip;
+      if(Object.keys(huntFound).length===5)setTimeout(function(){upd();fanfare()},1600);else upd();
+    })});
+  upd();
+}
+
+function act(a,m){
+  if(a==="reply"){compose({to:VAGA,sub:"",re:true});return}
+  if(a==="new"){compose({});return}
+  if(a==="retry"){compose({to:m.to,sub:m.osub||"",text:m.otext||"",keepAtt:true});return}
+  if(a==="spam"){m.f="spam";m.unread=false;openId=null;soft();toast(m.kind==="golpe"?"Foi para o Spam. Boa! E nada de pagar taxa nem abrir o .exe.":"Foi para o Spam.");folder=folder==="spam"?"spam":folder;drawList();$("#read").innerHTML=readEmpty();return}
+  if(a==="notspam"){m.f="entrada";folder="entrada";good();toast("Voltou para a Caixa de entrada. Agora os próximos e-mails da Joana não caem no Spam.");drawList();openMail(m.id);return}
+  if(a==="reply2"){compose({to:VAGA,sub:"Re: "+m.sub,desafio:true});return}
+}
+function readEmpty(){return '<p class="empty" style="padding:0">Abra um e-mail da lista ou clique em <b>✏️ Escrever</b>.</p>'}
+
+/* ---------- escrever ---------- */
+function compose(o){
+  openId=null;drawList();
+  if(!o.keepAtt&&!o.desafio)att=att||null;
+  draft={desafio:!!o.desafio};
+  var R=$("#read");
+  R.innerHTML='<h2>'+(o.desafio?"Responder à Joana":"Nova mensagem")+'</h2>'+
+    '<div class="form">'+
+    '<div class="field"><label for="to">Para</label><input id="to" autocomplete="off" spellcheck="false" value="'+esc(o.to||"")+'" placeholder="endereço de quem recebe"></div>'+
+    '<div class="field"><label for="sub">Assunto</label><input id="sub" autocomplete="off" value="'+esc(o.sub||"")+'" placeholder="em poucas palavras, do que se trata"></div>'+
+    '<textarea id="txt" aria-label="Mensagem" placeholder="'+(o.desafio?"Confirme o horário e agradeça.":"Olá, Joana! … (diga quem você é, para qual vaga, e assine com o seu nome)")+'">'+esc(o.text||"")+'</textarea>'+
+    (o.desafio?'':'<div class="attrow" id="attrow"></div>')+
+    '<div class="acts"><button class="mbtn go" type="button" id="send">Enviar ➤</button><button class="mbtn" type="button" id="discard">Descartar</button></div>'+
+    '<div id="checkbox"></div></div>';
+  if(!o.desafio)drawAtt();
+  $("#send").addEventListener("click",function(){check(false)});
+  $("#discard").addEventListener("click",function(){draft=null;$("#read").innerHTML=readEmpty()});
+  ["#to","#sub","#txt"].forEach(function(s){$(s).addEventListener("input",function(){$("#checkbox").innerHTML=""})});
+  (o.to?$(o.sub?"#txt":"#sub"):$("#to")).focus();
+}
+function drawAtt(){
+  var r=$("#attrow");if(!r)return;
+  r.innerHTML=att?
+    '<span class="chip">'+icon(att.name)+' <b>'+esc(att.name)+'</b> · '+kb(att.size)+(att.demo?' (exemplo)':'')+' <button type="button" id="att-x" aria-label="Tirar o anexo">×</button></span>':
+    '<button class="mbtn" type="button" id="att-btn">📎 Anexar arquivo</button><button class="mbtn" type="button" id="att-demo" title="Use só se o seu PDF não estiver no computador">Não achei o meu PDF</button>';
+  if(att){$("#att-x").addEventListener("click",function(){att=null;soft();drawAtt();$("#checkbox").innerHTML=""});}
+  else{
+    $("#att-btn").addEventListener("click",function(){var f=$("#file");f.value="";f.click()});
+    $("#att-demo").addEventListener("click",function(){att={name:"curriculo-exemplo.pdf",size:94*1024,demo:true};good();drawAtt();toast("Anexei um currículo de exemplo. Para a Vitrine vale mais o seu: procure em Documentos › Minha Vitrine.")});
+  }
+}
+$("#file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  att={name:f.name,size:f.size,demo:false};good();drawAtt();
+  if(/\.exe$|\.bat$|\.scr$|\.msi$/i.test(f.name))toast("Esse arquivo é um programa ("+f.name.split(".").pop()+"). Não é currículo!");
+  var c=$("#checkbox");if(c)c.innerHTML="";
+});
+
+/* ---------- conferir antes de enviar ---------- */
+function check(force){
+  var to=$("#to").value.trim(),sub=$("#sub").value.trim(),txt=$("#txt").value,t=norm(txt),items=[],block=false,des=draft&&draft.desafio;
+  var tn=norm(to);
+  // Para
+  if(!to){items.push(["x","Para: está vazio.","Copie o endereço do anúncio: "+VAGA]);block=true}
+  else if(tn===FAKE){items.push(["x","Para: esse é o endereço do e-mail golpe!","O anúncio de verdade pede "+VAGA+"."])}
+  else if(tn!==VAGA){items.push(["x","Para: o endereço não bate com o anúncio.","Você escreveu “"+to+"”. O anúncio pede "+VAGA+". Confira letra por letra."])}
+  else items.push(["ok","Para: endereço igual ao do anúncio.",""]);
+  // Assunto
+  if(!sub){items.push(["x","Assunto: está vazio.","Sem assunto, a mensagem some no meio das outras. O anúncio pede: "+ASSUNTO]);block=true}
+  else if(!des&&norm(sub).indexOf("curr")<0)items.push(["w","Assunto: não fala de currículo.","O anúncio pede: "+ASSUNTO]);
+  else items.push(["ok","Assunto: “"+sub+"”.",""]);
+  // Mensagem
+  var saud=/(^|\s)(ola|oi|bom dia|boa tarde|boa noite|prezad|cara |caro |joana)/.test(t);
+  var first=norm(nome).split(" ")[0];
+  var ass=first&&t.indexOf(first)>-1;
+  if(t.length<25){items.push(["w","Mensagem: muito curta.","Diga quem você é e"+(des?" confirme o horário.":" para qual vaga é o currículo.")])}
+  else items.push(["ok","Mensagem escrita.",""]);
+  if(!saud)items.push(["w","Mensagem: começa sem cumprimento.","Comece com “Olá, Joana!” ou “Boa tarde!”."]);
+  if(!ass)items.push(["w","Mensagem: falta assinar com o seu nome.","Termine com “Obrigado(a), "+(nome||"seu nome")+"”."]);
+  if(!des){
+    // Anexo
+    var falaAnexo=/anex|segue (o )?(meu )?curriculo|em pdf/.test(t);
+    if(!att){items.push(["x",falaAnexo?"Anexo: você escreveu que vai anexar, mas não anexou!":"Anexo: o currículo não está anexado.","Clique em 📎 Anexar arquivo e procure em Documentos › Minha Vitrine."]);block=true}
+    else{
+      var ext=(att.name.split(".").pop()||"").toLowerCase();
+      if(/^(exe|bat|scr|msi)$/.test(ext)){items.push(["x","Anexo: “"+att.name+"” é um programa, não um currículo.","Tire esse anexo e escolha o seu PDF."]);block=true}
+      else if(ext!=="pdf")items.push(["w","Anexo: “"+att.name+"” não é PDF.","O anúncio pede PDF. Na Aula 5 a gente exportou: Arquivo › Exportar › Criar PDF/XPS."]);
+      else items.push(["ok","Anexo: “"+att.name+"” ("+kb(att.size)+").",""]);
+      if(ext==="pdf"&&!att.demo&&first&&norm(att.name).indexOf(first)<0&&norm(att.name).indexOf("curriculo")<0)items.push(["w","Anexo: o nome do arquivo não diz o que é.","Quem recebe vê o nome. Melhor algo como curriculo-"+(first||"seunome")+".pdf."]);
+      if(att.size>10*1024*1024)items.push(["w","Anexo: arquivo pesado ("+kb(att.size)+").","PDF de currículo costuma ter menos de 1 MB. Arquivo grande pode não ir."]);
+      if(!falaAnexo)items.push(["w","Mensagem: não avisa que tem anexo.","Uma frase ajuda: “Segue em anexo o meu currículo em PDF.”"]);
+    }
+  }
+  var bad=items.filter(function(i){return i[0]==="x"}).length,warn=items.filter(function(i){return i[0]==="w"}).length;
+  var C=$("#checkbox");
+  if(force||(!bad&&!warn)){send(to,sub,txt);return}
+  C.innerHTML='<div class="check" role="alert"><h3>Conferir antes de enviar</h3><p style="font-size:16px">Depois que envia, <b>não dá para desfazer</b>. Olhe cada item:</p><ul>'+
+    items.map(function(i){return '<li class="'+(i[0]==="x"?"x":i[0]==="w"?"w":"")+'"><i>'+(i[0]==="x"?"!":i[0]==="w"?"?":"✓")+'</i><span>'+esc(i[1])+(i[2]?'<small>'+esc(i[2])+'</small>':'')+'</span></li>'}).join("")+
+    '</ul><div class="acts"><button class="mbtn go" type="button" id="fix">Voltar e arrumar</button>'+(block?'':'<button class="mbtn" type="button" id="anyway">Enviar assim mesmo</button>')+'</div></div>';
+  soft();
+  $("#fix").addEventListener("click",function(){C.innerHTML="";var bad1=$(".check li.x");$("#to").focus()});
+  if(!block)$("#anyway").addEventListener("click",function(){check(true)});
+  C.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function send(to,sub,txt){
+  var des=draft&&draft.desafio,now=new Date();
+  var m={id:++nid,f:"enviados",unread:false,from:nome,to:to,when:data(now).slice(0,5)+" · "+hora(now),sub:sub,kind:"sent",text:txt,att:des?null:(att?{name:att.name,size:att.size,demo:att.demo}:null)};
+  mails.push(m);draft=null;ding();
+  var tn=norm(to);
+  if(des){
+    $("#read").innerHTML='<div class="done"><p class="big">Resposta enviada ✓</p><p>Mandou a confirmação para a Joana. Assim que se responde um recrutador: rápido, educado e claro.</p></div>';
+    later(5000,function(){mails.push({id:++nid,f:"entrada",unread:true,from:"Armarinho Estrela · Seleção",addr:VAGA,when:"agora",sub:"Re: "+sub.replace(/^re:\s*/i,""),kind:"ok"});drawList();ping("entrada");toast("Chegou resposta da Joana na Caixa de entrada.")});
+    folder="enviados";drawList();return;
+  }
+  if(tn===VAGA){
+    lastSent={to:to,sub:sub,att:m.att,when:data(now)+" às "+hora(now),checks:quality(sub,txt)};
+    showDone();
+    later(9000,function(){mails.push({id:++nid,f:"spam",unread:true,from:"Joana · Armarinho Estrela",addr:VAGA,when:"agora",sub:"Recebemos o seu currículo",kind:"resp"});drawList();ping("spam");toast("Chegou alguma coisa? A Caixa de entrada não mudou… Será que foi para o Spam?")});
+  }else if(tn===FAKE){
+    $("#read").innerHTML='<div class="done"><p class="big" style="color:#c62828">Enviado… para o golpista</p><p>O e-mail saiu. Agora não dá para desfazer. Espere uns segundos e veja a Caixa de entrada.</p></div>';
+    later(6000,function(){mails.push({id:++nid,f:"entrada",unread:true,from:"RH Armarinho Estrela",addr:FAKE,when:"agora",sub:"Falta só o Pix!!",kind:"golpeResp"});drawList();ping("entrada");toast("Chegou resposta na Caixa de entrada.")});
+  }else{
+    $("#read").innerHTML='<div class="done"><p class="big" style="color:#b8860b">Enviado…?</p><p>Espere uns segundos e olhe a Caixa de entrada.</p></div>';
+    later(5000,function(){mails.push({id:++nid,f:"entrada",unread:true,from:"Sistema de entrega",addr:"nao-responda@correio.exemplo",when:"agora",sub:"Mensagem não entregue",kind:"bounce",to:to,osub:sub,otext:txt});drawList();ping("entrada");toast("Chegou um aviso na Caixa de entrada.")});
+  }
+  folder="enviados";drawList();
+}
+function later(ms,fn){clearTimeout(replyTimer);replyTimer=setTimeout(fn,ms)}
+function quality(sub,txt){var t=norm(txt),first=norm(nome).split(" ")[0];return{assunto:norm(sub).indexOf("curr")>-1,assina:!!first&&t.indexOf(first)>-1}}
+function ping(f){var b=$('.fold[data-f="'+f+'"]');b.classList.remove("ping");void b.offsetWidth;b.classList.add("ping")}
+
+/* ---------- comprovante ---------- */
+function showDone(){
+  var R=$("#read");
+  R.innerHTML='<div class="done"><p class="big">Currículo enviado ✓</p>'+
+    '<p>Agora baixe o <b>comprovante</b> e salve na pasta <b>Minha Vitrine</b>. Ele entra na mostra de hoje.</p>'+
+    '<div class="acts"><button class="mbtn go" type="button" id="dl">⬇ Baixar comprovante (PNG)</button></div>'+
+    '<p class="note" id="dl-msg" style="color:var(--ink2);font-size:15px">Se o download não sair: botão direito na imagem › “Salvar imagem como…”.</p>'+
+    '<img id="cv-img" alt="Comprovante do envio do currículo">'+
+    '<p class="tip"><b>Desafio:</b> fique de olho. A Joana vai responder. Quando chegar, responda confirmando.</p></div>';
+  var url=card();$("#cv-img").src=url;
+  $("#dl").addEventListener("click",function(){download(url)});
+  fanfare();
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fit(c,t,w){t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
+function card(){
+  var W=1200,H=675,cv=document.createElement("canvas");cv.width=W;cv.height=H;var c=cv.getContext("2d");
+  var F=function(w,s,f){return w+" "+s+"px "+(f||'"Hanken Grotesk", Arial, sans-serif')};
+  c.fillStyle="#0f1420";c.fillRect(0,0,W,H);
+  c.fillStyle="#ff8a3d";c.fillRect(0,0,W,14);
+  c.fillStyle="#38d6f0";c.font=F(500,18,'"JetBrains Mono", monospace');c.fillText("INFORMÁTICA BÁSICA · CUCA MONDUBIM · AULA 8",50,62);
+  c.fillStyle="#f5f7fa";c.font=F(900,66,'"Big Shoulders Display", "Arial Narrow", sans-serif');c.fillText("COMPROVANTE DE ENVIO",50,135);
+  c.fillStyle="#4ce094";c.font=F(800,30);c.fillText("✓ Currículo enviado por e-mail",50,182);
+  rr(c,50,210,W-100,330,22);c.fillStyle="#1a2234";c.fill();c.strokeStyle="#384561";c.lineWidth=3;c.stroke();
+  var rows=[["Nome",nome||"—"],["Para",lastSent.to],["Assunto",lastSent.sub],["Anexo",lastSent.att?lastSent.att.name+" ("+kb(lastSent.att.size)+")"+(lastSent.att.demo?" · exemplo":""):"—"],["Quando",lastSent.when]];
+  rows.forEach(function(r,i){var y=262+i*58;c.fillStyle="#b8c2d6";c.font=F(700,22);c.fillText(r[0],84,y);c.fillStyle="#f5f7fa";c.font=F(700,30);c.fillText(fit(c,r[1],W-100-84-220),280,y)});
+  var pills=[["Para certo",true],["Assunto",lastSent.checks.assunto],["PDF anexado",!!(lastSent.att&&/\.pdf$/i.test(lastSent.att.name))],["Assinou",lastSent.checks.assina]];
+  var x=50;c.font=F(800,22);
+  pills.forEach(function(p){var t=(p[1]?"✓ ":"• ")+p[0],w=c.measureText(t).width+36;rr(c,x,568,w,46,23);c.fillStyle=p[1]?"#1f5a3c":"#3a3420";c.fill();c.fillStyle=p[1]?"#4ce094":"#ffd166";c.fillText(t,x+18,599);x+=w+12});
+  c.fillStyle="#b8c2d6";c.font=F(500,17,'"JetBrains Mono", monospace');c.fillText("Treino no Simulador de E-mail · dezembro de 2026 · nada foi enviado de verdade",50,650);
+  return cv.toDataURL("image/png");
+}
+function download(url){
+  var fn="comprovante-email-"+(norm(nome).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"aluno")+".png";
+  try{var a=document.createElement("a");a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();good();
+    $("#dl-msg").innerHTML='Baixado como <b>'+esc(fn)+'</b>, na pasta Downloads. Mova para Documentos › Minha Vitrine.';
+  }catch(e){$("#dl-msg").textContent="Não deu para baixar direto: botão direito na imagem › “Salvar imagem como…”."}
+}
+
+/* ---------- avisos ---------- */
+function toast(t){var el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true},6500)}
+
+/* ---------- entrar, sair, recomeçar ---------- */
+function enter(){
+  var n=$("#nome").value.trim();
+  if(!n){$("#nome").focus();$("#nome").placeholder="Escreva o seu nome aqui";soft();return}
+  nome=n;$("#me-name").textContent=nome+" · treino";$("#me-av").textContent=initial(nome);
+  $("#login").hidden=true;$("#out").hidden=true;$("#app").hidden=false;
+  folder="entrada";drawList();$("#read").innerHTML=readEmpty();good();
+}
+$("#enter").addEventListener("click",enter);
+$("#nome").addEventListener("keydown",function(e){if(e.key==="Enter")enter()});
+$$(".fold").forEach(function(b){b.addEventListener("click",function(){folder=b.dataset.f;openId=null;b.classList.remove("ping");drawList();$("#read").innerHTML=readEmpty()})});
+$("#compose").addEventListener("click",function(){compose({})});
+$("#logout").addEventListener("click",function(){$("#app").hidden=true;$("#out").hidden=false;good()});
+$("#back-in").addEventListener("click",function(){$("#out").hidden=true;$("#app").hidden=false});
+$("#restart").addEventListener("click",function(){clearTimeout(replyTimer);seed();att=null;lastSent=null;draft=null;huntFound={};openId=null;nome="";$("#nome").value="";$("#out").hidden=true;$("#login").hidden=false;$("#nome").focus()});
+seed();
+})();
+</script>
+</body></html>
