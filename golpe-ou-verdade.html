@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Golpe ou Verdade? · Informática Básica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Golpe ou Verdade? · Aula 7 de dezembro (Informática Básica, CUCA Mondubim).
+   Duas partes: Fato ou Boato? (6 cartões) e Golpe ou Verdade? (9 mensagens, 2 verdadeiras).
+   Nada é guardado nem enviado: recarregar a página zera tudo. Nomes, números e sites são inventados. */
+:root{--bg:#0f1420;--surface:#1a2234;--fg:#f5f7fa;--muted:#b8c2d6;--line:#384561;--c:#ff8a3d;--c2:#38d6f0;--ok:#4ce094;--bad:#ff6b6b;--gold:#ffd166;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:400 18px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding:10px 16px 40px}
+main{max-width:1400px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-top:4px}
+.tag{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--c2)}
+h1{font:900 clamp(34px,5vw,56px)/.95 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:6px 0 0}
+h1 span{color:var(--c)}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes button{font:700 16px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:10px 16px;min-height:48px;cursor:pointer;touch-action:manipulation}
+.modes button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,var(--bg))}
+button:focus-visible,a:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
+.count{font:500 14px "JetBrains Mono",monospace;letter-spacing:.06em;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--muted);font:700 13px "Hanken Grotesk";cursor:pointer;padding:0}
+.dots button.seen{border-color:var(--c2);color:var(--fg)}
+.dots button.cur{background:var(--c);border-color:var(--c);color:#111}
+.ask{font:900 clamp(30px,3.6vw,46px)/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:17px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.btn{font:800 19px "Hanken Grotesk",sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 16px;min-height:60px;cursor:pointer;touch-action:manipulation;text-align:center}
+.btn:hover{border-color:var(--c)}
+.btn.golpe{border-color:var(--bad)}.btn.verdade{border-color:var(--ok)}.btn.conf{border-color:var(--gold)}
+.btn.picked{background:color-mix(in srgb,var(--fg) 14%,var(--bg))}
+.btn:disabled{cursor:default;opacity:.55}.btn.picked:disabled{opacity:1}
+.btn.small{font-size:16px;min-height:46px;padding:8px 14px}
+.btn.main{background:var(--c);border-color:var(--c);color:#111}
+.banca{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);border:2px dashed var(--line);border-radius:14px;padding:10px 14px}
+.banca b{font:900 34px/1 "Big Shoulders Display",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;min-width:2.2em}
+.verdict{font:900 clamp(30px,3.4vw,44px)/1 "Big Shoulders Display",sans-serif;text-transform:uppercase}
+.verdict.g{color:var(--bad)}.verdict.v{color:var(--ok)}.verdict.c{color:var(--gold)}
+.fb{display:grid;gap:12px}
+.fb .you{font-weight:700;font-size:19px}
+.signs{list-style:none;padding:0;display:grid;gap:8px}
+.signs li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:18px}
+.signs li i{font:800 15px/30px "Hanken Grotesk";font-style:normal;text-align:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#111}
+.signs.good li i{background:var(--ok)}
+.do{background:color-mix(in srgb,var(--c2) 12%,var(--bg));border:2px solid var(--c2);border-radius:14px;padding:12px 16px;display:grid;gap:6px}
+.do h3,.fell h3{font:900 24px/1 "Big Shoulders Display",sans-serif;text-transform:uppercase;color:var(--c2)}
+.fell{background:color-mix(in srgb,var(--bad) 10%,var(--bg));border:2px solid var(--bad);border-radius:14px;padding:12px 16px;display:grid;gap:6px}
+.fell h3{color:var(--bad)}
+.fell ul,.do ul{padding-left:1.2em;display:grid;gap:4px}
+.src{font:500 13px "JetBrains Mono",monospace;color:var(--muted);letter-spacing:.03em}
+.nav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+
+/* ===== celular ===== */
+.phone{background:#05070c;border-radius:34px;padding:12px;box-shadow:0 18px 50px rgb(0 0 0/.5);position:sticky;top:10px}
+.scr{border-radius:24px;overflow:hidden;background:#efeae2;color:#111b21;font:400 16px/1.4 "Segoe UI",Roboto,system-ui,sans-serif;min-height:520px;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;background:#0b5e54}
+.bar .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#cfd8dc;color:#37474f;flex:none}
+.bar .who{display:grid;line-height:1.2}.bar .who b{font-size:17px}.bar .who small{opacity:.85;font-size:13px}
+.chat{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:8px;background:#efeae2}
+.bub{max-width:88%;background:#fff;border-radius:10px;padding:8px 10px 6px;box-shadow:0 1px 1px rgb(0 0 0/.12);align-self:flex-start;white-space:pre-line}
+.bub.me{align-self:flex-end;background:#d9fdd3}
+.bub .fw{display:block;font-style:italic;color:#667781;font-size:13px;margin-bottom:2px}
+.bub .tm{display:block;text-align:right;font-size:11px;color:#667781;margin-top:2px}
+.bub .lk{color:#027eb5;text-decoration:underline;word-break:break-all}
+.warn{align-self:center;background:#fff3c4;color:#5b4a00;font-size:13px;border-radius:8px;padding:6px 10px;text-align:center;max-width:92%}
+/* sms */
+.scr.sms .bar{background:#f2f2f7;color:#111;border-bottom:1px solid #ddd;justify-content:center;flex-direction:column;gap:2px}
+.scr.sms .chat{background:#fff}
+.scr.sms .bub{background:#e9e9eb;border-radius:18px}
+/* e-mail */
+.scr.mail .bar{background:#fff;color:#111;border-bottom:1px solid #e3e3e3}
+.scr.mail .chat{background:#fff;gap:10px}
+.mailh{display:grid;gap:2px;font-size:14px;color:#444}.mailh b{color:#111;font-size:17px}
+.mailb{white-space:pre-line}
+/* ia */
+.scr.ia .bar{background:#2c2c3a}
+.scr.ia .chat{background:#f7f7fb}
+.scr.ia .bub{background:#fff;border:1px solid #e2e2ec}
+.scr.ia .bub.me{background:#e4e8ff;border-color:#c9d0ff}
+/* site de notícia */
+.scr.news .bar{background:#fff;color:#111;border-bottom:3px solid #8b0000}
+.scr.news .chat{background:#fff}
+.newsh{font:800 22px/1.15 Georgia,"Times New Roman",serif;color:#111}
+.newsm{font-size:13px;color:#555}
+.pic{border-radius:8px;background:repeating-linear-gradient(135deg,#9fb3c8 0 12px,#8aa1b8 12px 24px);height:130px;display:grid;place-items:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000;text-align:center;padding:8px}
+.pista{border-radius:4px;transition:background .3s}
+.reveal .pista{background:#ffe27a;box-shadow:0 0 0 2px #e0b000}
+.reveal .pista.okp{background:#b9f2cd;box-shadow:0 0 0 2px #1e9e57}
+.reveal .pista::after{content:attr(data-n);font:800 11px/16px "Hanken Grotesk";display:inline-block;width:16px;height:16px;border-radius:50%;background:#111;color:#fff;text-align:center;margin-left:3px;vertical-align:super}
+/* tela "se cair" */
+.help{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.help .fell,.help .do{align-content:start}
+.foot{color:var(--muted);font-size:15px;text-align:center}
+.end{display:grid;gap:12px;justify-items:start}
+</style></head><body>
+<main>
+  <div class="top">
+    <div><span class="tag">Informática Básica · Aula 7 · É verdade? É golpe?</span>
+      <h1>Golpe <span>ou</span> Verdade?</h1></div>
+    <div class="modes" role="group" aria-label="Partes do app">
+      <button type="button" data-mode="fato" aria-pressed="true">1 · Fato ou Boato?</button>
+      <button type="button" data-mode="golpe" aria-pressed="false">2 · Golpe ou Verdade?</button>
+      <button type="button" data-mode="caiu" aria-pressed="false">Se cair: o que fazer</button>
+    </div>
+  </div>
+
+  <section class="layout" id="play">
+    <div class="phone" aria-label="Mensagem"><div class="scr" id="scr"></div></div>
+    <div class="panel" aria-live="polite">
+      <div class="count"><span id="pos"></span><div class="dots" id="dots"></div></div>
+      <div id="q">
+        <p class="ask" id="ask"></p>
+        <p class="sub" id="asksub"></p>
+      </div>
+      <div class="banca" id="banca">
+        <button class="btn small" type="button" id="banca-btn">Banca de Checagem · 30 s</button>
+        <b id="banca-t" aria-live="off">0:30</b>
+        <span class="sub">Antes de escolher: duas duplas dizem o que chamou a atenção.</span>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div class="fb" id="fb" hidden></div>
+      <div class="nav">
+        <button class="btn small" type="button" id="prev">‹ Anterior</button>
+        <button class="btn small main" type="button" id="next">Próxima ›</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="caiu" hidden>
+    <div class="help">
+      <div class="fell"><h3>Fiz um Pix para golpista</h3><ul>
+        <li><b>Na hora:</b> procure o seu banco. Quanto antes, maior a chance de o dinheiro ainda estar na conta do golpista.</li>
+        <li>No app do banco, na área do Pix, procure <b>Contestar</b> (é o MED, Mecanismo Especial de Devolução). Vale para golpe, fraude e coerção; não vale para Pix mandado errado por engano.</li>
+        <li>O pedido pode ser feito em até <b>80 dias</b> depois do Pix, mas não espere.</li>
+        <li>Guarde prints da conversa, o comprovante e os dados de quem recebeu.</li>
+        <li>Registre um <b>Boletim de Ocorrência</b> (muitas vezes dá para fazer pela internet).</li>
+        <li>Pare de responder o golpista e bloqueie o número.</li>
+      </ul></div>
+      <div class="fell"><h3>Passei um código ou senha</h3><ul>
+        <li>Troque a senha na hora, em todo lugar onde você usava a mesma.</li>
+        <li>Ative a <b>verificação em duas etapas</b>.</li>
+        <li>Avise seus contatos por outro meio (ligação, outra rede): "não façam Pix pedido no meu nome".</li>
+        <li>Peça ajuda a alguém de confiança para recuperar a conta.</li>
+      </ul></div>
+      <div class="do"><h3>Antes de cair: 3 perguntas</h3><ul>
+        <li><b>Tem pressa?</b> "Só hoje", "em 2 horas", "últimas unidades".</li>
+        <li><b>Pede dinheiro, código ou dado?</b> Pix, taxa, código de 6 dígitos, senha.</li>
+        <li><b>Tem link ou número novo?</b> Não clique; confira pelo canal de sempre.</li>
+      </ul></div>
+      <div class="do"><h3>Quem cai não é bobo</h3><p>O golpe é feito por gente que treina para enganar, usando medo, pressa, carinho e vontade de ajudar. Contar para alguém ajuda a parar o golpista.</p></div>
+    </div>
+    <p class="src" style="margin-top:12px">Fontes: Cartilha de Segurança do CERT.br (fascículos "Golpes: Evite Fraudes" e "Golpes: Caiu? Veja o que Fazer"); Banco Central, via Agência Gov e Agência Brasil (MED, botão de contestação e prazo de 80 dias, 2025 e 2026); Correios (página de segurança).</p>
+  </section>
+
+  <p class="foot">Este app funciona no seu aparelho e não envia nada para a internet. Nada fica guardado: recarregar a página zera tudo. Nomes, números, lojas e sites são inventados.
+    <button class="btn small" type="button" id="reset" style="margin-left:8px">Recomeçar do zero</button></p>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+/* [[texto|n]] = pista de alerta número n; [[texto|n|ok]] = sinal de confiança; {{link}} = link */
+function rich(t){
+  return esc(t)
+    .replace(/\[\[(.+?)\|(\d+)(\|ok)?\]\]/g,function(_,a,n,ok){return '<span class="pista'+(ok?" okp":"")+'" data-n="'+n+'">'+a+"</span>"})
+    .replace(/\{\{(.+?)\}\}/g,'<span class="lk">$1</span>');
+}
+
+/* ========== 1 · FATO OU BOATO? ========== */
+var FATO=[
+ {kind:"zap",who:"Grupo Rua das Flores 🌻",sub:"38 participantes",msgs:[
+   {fw:"Encaminhada com frequência",t:"[[URGENTE!!!|1]] Amanhã [[vai faltar água o dia TODO em Fortaleza inteira|2]]!!! Encham baldes e garrafas. [[Repassem para todos os grupos|3]] 🚱🚱",tm:"07:12"}],
+  good:["boato","conf"],
+  signs:["Letra maiúscula e pressa servem para assustar.","Ninguém diz quem avisou: não tem fonte.","Pedir para repassar é coisa de corrente."],
+  ok:"Se fosse verdade, a companhia de água avisaria no site e nos perfis oficiais. Confira lá antes de passar.",
+  src:"Cartilha CERT.br: confirme na fonte e em mais de um lugar confiável."},
+ {kind:"zap",who:"Tio Edson",sub:"visto por último hoje",msgs:[
+   {t:"Olha a enchente agora na avenida aqui perto!! 😱",tm:"16:40"},
+   {t:"[[📷 Foto de rua alagada|1]]",tm:"16:40",pic:"foto de rua alagada"},
+   {t:"[[não sei quem mandou mas tá rodando aí|2]]",tm:"16:41"}],
+  good:["conf"],
+  signs:["Foto pode ser antiga ou de outra cidade. Só a foto não prova nada.","Nem quem mandou sabe de onde veio."],
+  ok:"Não dá para saber só olhando. Veja se jornais locais ou a Defesa Civil falaram disso hoje. Quem quiser ir além: dá para buscar a própria imagem na internet e ver quando ela apareceu primeiro.",
+  src:"Cartilha CERT.br (Boatos): desconfie de fotos e vídeos sem contexto."},
+ {kind:"zap",who:"Grupo Família 🎄",sub:"12 participantes",msgs:[
+   {fw:"Encaminhada com frequência",t:"Uma loja famosa vai dar [[celular de graça|1]] pra quem [[mandar essa mensagem para 10 pessoas|2]] até meia-noite! Eu já mandei 🙏📱 [[Clica aqui pra pegar o seu: {{celular-gratis-natal.site}}|3]]",tm:"21:03"}],
+  good:["boato"],
+  signs:["Presente grande e de graça: bom demais para ser verdade.","Mandar para 10 pessoas faz o boato se espalhar.","Link de um endereço que ninguém conhece."],
+  ok:"É corrente. Não clique e não repasse. Se quiser avisar o grupo, mande só: \"isso é boato, cuidado com o link\".",
+  src:"Cartilha CERT.br: não acesse qualquer link; desconfie de ofertas boas demais."},
+ {kind:"ia",who:"Assistente de IA",sub:"chat",msgs:[
+   {me:1,t:"Qual o horário do posto de saúde do meu bairro no domingo?",tm:"10:02"},
+   {t:"[[Com certeza!|1]] O posto do seu bairro [[funciona aos domingos das 6h às 18h|2]], com atendimento por ordem de chegada. 😊",tm:"10:02"}],
+  good:["conf"],
+  signs:["A IA fala com muita certeza, mesmo quando não sabe.","Ela não disse de onde tirou o horário. A IA pode inventar fatos."],
+  ok:"Use a IA como ponto de partida, nunca como prova. Confira no telefone ou no site oficial da prefeitura, ou pergunte no próprio posto.",
+  src:"Ementa do curso: IA pode escrever coisas erradas com muita segurança; conferir com fonte."},
+ {kind:"news",who:"Jornal da Cidade",sub:"jornaldacidade.com.br",title:"Prefeitura abre inscrições para curso gratuito de informática nas férias",
+  meta:"[[Por Ana Ribeiro|1|ok]] · [[15/12/2026, 9h|2|ok]]",
+  body:"As inscrições vão até sexta-feira e são feitas [[no site oficial da prefeitura|3|ok]]. A notícia [[também saiu em outros dois jornais locais|4|ok]].",
+  good:["fato","conf"],okMode:true,
+  signs:["Tem nome de quem escreveu.","Tem data de hoje.","Diz onde se inscrever: no site oficial.","Outros jornais contam a mesma coisa."],
+  ok:"Aqui os sinais são de confiança. Mesmo assim, a inscrição se faz no site oficial, digitando o endereço você mesmo, não por link de mensagem.",
+  src:"Cartilha CERT.br: confira em mais de uma fonte confiável."},
+ {kind:"zap",who:"Dona Fátima (vizinha)",sub:"online",msgs:[
+   {fw:"Encaminhada",t:"🎤 Áudio de [[um médico|1]] dizendo que [[chá de folha de goiaba com limão cura gripe em 1 dia|2]] e [[os hospitais escondem isso|3]]. Ouve aí!",tm:"18:22"}],
+  good:["boato","conf"],
+  signs:["\"Um médico\" sem nome: ninguém consegue conferir quem é.","Promessa milagrosa: cura em 1 dia.","\"Estão escondendo\" é jeito de fazer a gente desconfiar de quem sabe."],
+  ok:"Saúde se confere com profissional do posto ou em fonte oficial de saúde. Na dúvida, não repasse.",
+  src:"Cartilha CERT.br (Boatos): desconfie de promessas milagrosas e de quem não se identifica."}
+];
+
+/* ========== 2 · GOLPE OU VERDADE? ========== */
+var GOLPE=[
+ {kind:"zap",who:"+55 85 9XXXX-4417",sub:"número desconhecido",av:"B",msgs:[
+   {t:"Oi tia, é a Bia! 💕 [[Troquei de número|1]], salva esse aí",tm:"14:05"},
+   {t:"Tia, tô num aperto aqui... [[consegue fazer um Pix de R$ 380 agora?|2]] [[Te devolvo amanhã sem falta|3]]",tm:"14:06"},
+   {t:"A chave é essa: [[jose.carlos.pagamentos@email.com|4]] é do meu amigo pq meu app tá bloqueado",tm:"14:06"}],
+  ans:"golpe",pix:true,
+  signs:["Número novo dizendo ser alguém conhecido.","Pedido de dinheiro com pressa.","Promessa de devolver logo, para você não pensar muito.","A chave do Pix é de outra pessoa."],
+  todo:["Ligue para o número antigo, o de sempre, e confirme com a pessoa.","Não salve o número novo antes de confirmar.","Combine com a família uma palavra secreta para essas horas."],
+  src:"CERT.br, Golpes: Evite Fraudes (\"confirme primeiro, transfira depois\")."},
+ {kind:"zap",who:"+55 11 9XXXX-2290",sub:"número desconhecido",av:"?",msgs:[
+   {t:"Boa tarde! Vi seu anúncio da bicicleta no grupo de vendas do bairro 🚲 Ainda tá disponível?",tm:"15:10"},
+   {me:1,t:"Tá sim!",tm:"15:11"},
+   {t:"Massa! Pra eu fechar, [[vou te mandar um código por SMS pra confirmar seu cadastro|1]], [[me passa ele aqui rapidinho|2]] 🙏",tm:"15:11"},
+   {sys:"SMS recebido: \"Seu código é 482-913. [[Não compartilhe com ninguém|3|ok]].\""}],
+  ans:"golpe",
+  signs:["Ninguém precisa de \"código de cadastro\" para comprar uma bicicleta.","O código é a chave da SUA conta. Com ele, o golpista entra no seu WhatsApp e pede dinheiro aos seus contatos.","O próprio SMS avisa: não compartilhe."],
+  todo:["Nunca passe código de verificação, para ninguém.","Ative a verificação em duas etapas no WhatsApp."],
+  src:"CERT.br, Golpes: Evite Fraudes (\"não passe senhas nem códigos de verificação\")."},
+ {kind:"sms",who:"28765",sub:"SMS",msgs:[
+   {t:"CORREIOS: [[Sua encomenda BR8814 esta RETIDA|1]]. [[Pague a taxa de R$ 12,90 ate hoje|2]] ou ela sera devolvida: [[{{correios-taxa-entrega.com/br8814}}|3]]",tm:"09:31"}],
+  ans:"golpe",pix:true,
+  signs:["Assusta: \"retida\", \"devolvida\".","Cobra taxa com prazo curto.","O endereço do site não termina em correios.com.br."],
+  todo:["Os Correios avisam que não mandam link de pagamento por SMS, e-mail ou WhatsApp.","Se espera uma encomenda, digite você mesmo o site oficial e consulte pelo código de rastreio da loja."],
+  src:"Correios, página de segurança; CERT.br (\"não acesse qualquer link\")."},
+ {kind:"mail",who:"rh.megavarejo.vagas@email.com",sub:"Caixa de entrada",subject:"🎉 PARABÉNS! Você foi APROVADA",
+  body:"Olá!\n\nSeu currículo foi aprovado para [[Vaga Temporária de Natal|1|ok]] na Loja Mega Varejo.\n[[Salário: R$ 2.800 por 4 horas por dia|2]]. [[Não precisa de entrevista|3]].\n\nPara garantir a vaga, [[pague R$ 49,90 do uniforme e do exame admissional|4]] [[até as 18h de hoje|5]] pelo Pix abaixo.\n\nAtenciosamente,\nSetor de RH",
+  ans:"golpe",pix:true,
+  signs:["Vaga de Natal existe de verdade, por isso o golpe convence.","Salário alto demais para poucas horas.","Aprovação sem entrevista.","Empresa séria não cobra para contratar: nem uniforme, nem exame.","Prazo curto para você não pesquisar."],
+  todo:["Não pague nada para conseguir vaga.","Procure a empresa pelo site ou telefone oficial, não pelo contato da mensagem.","Repare: o e-mail é de um endereço comum, não do site da loja."],
+  src:"Alertas do Ministério do Trabalho e da Febraban sobre vagas falsas com cobrança de taxa."},
+ {kind:"zap",who:"Supermercado Bom Preço 🛒",sub:"conta comercial",av:"BP",msgs:[
+   {t:"🎄 PARABÉNS! [[Você foi sorteado(a)|1]] com uma CESTA DE NATAL do Supermercado Bom Preço da Esquina! 🎁",tm:"11:47"},
+   {t:"Para receber em casa, [[pague só o frete de R$ 19,90|2]] no Pix. [[Promoção válida só hoje|3]] ⏰",tm:"11:47"}],
+  ans:"golpe",pix:true,
+  signs:["Você não se inscreveu em sorteio nenhum.","Prêmio que pede pagamento para ser entregue.","Pressa: \"só hoje\"."],
+  todo:["Se quiser tirar a dúvida, vá ao supermercado ou ligue para o número do cupom fiscal, não o da mensagem.","Foto e nome de loja conhecida são fáceis de copiar."],
+  src:"CERT.br, Golpes: Evite Fraudes (desconfie de ofertas boas demais; busque o perfil oficial)."},
+ {kind:"zap",who:"+55 85 9XXXX-7032",sub:"número desconhecido",av:"?",msgs:[
+   {t:"Oi, desculpa incomodar 😥 [[mandei um Pix de R$ 200 pra você por engano|1]]",tm:"19:20"},
+   {t:"Era o dinheiro do remédio da minha mãe. [[Pode devolver nessa outra chave aqui?|2]] É a dela: 85 9XXXX-1180",tm:"19:21"}],
+  ans:"golpe",pix:true,
+  signs:["Pode até ter caído um Pix de verdade na sua conta: é assim que o golpe funciona.","Pedir para devolver em OUTRA chave. Depois o golpista pede o dinheiro de volta pelo banco, e você paga duas vezes."],
+  todo:["Confira no extrato se o Pix caiu mesmo.","Devolva só pela opção \"Devolver\" do app do banco, para a conta de origem. Nunca faça um Pix novo para outra chave."],
+  src:"CERT.br, Golpes: Evite Fraudes (\"só devolva Pix para a conta de origem\")."},
+ {kind:"sms",who:"29044",sub:"SMS",msgs:[
+   {t:"BANCO: [[Sua conta sera BLOQUEADA em 2 horas|1]] por atividade suspeita. [[Regularize agora|2]]: [[{{banco-seguranca-regularizar.com}}|3]]",tm:"06:58"}],
+  ans:"golpe",
+  signs:["Medo e prazo curto.","Manda você agir sem pensar.","Link no lugar de mandar abrir o app do banco."],
+  todo:["Não clique. Abra você mesmo o aplicativo oficial do banco ou ligue para o número do verso do cartão.","Denuncie e bloqueie o número."],
+  src:"CERT.br, Golpes: Evite Fraudes (acesse sites e aplicativos oficiais; não responda, denuncie)."},
+ {kind:"zap",who:"Vó Socorro ❤️",sub:"contato salvo há anos",av:"VS",msgs:[
+   {t:"Fia, amanhã o almoço é aqui em casa 🍲",tm:"20:14"},
+   {t:"Traz a farinha que tu ficou de trazer. [[Chega antes do meio-dia|1|ok]] que teu tio vem cedo",tm:"20:15"}],
+  ans:"verdade",
+  signs:["Número de sempre, salvo há anos.","Não pede dinheiro, código, dado nem clique.","Conversa do jeito que ela fala de costume."],
+  todo:["Nem toda mensagem é golpe! Desconfiar de tudo também cansa e atrapalha.","Se um dia a \"vó\" pedir Pix de um número novo, aí é outra história."],
+  src:"CERT.br: confirme pelo contato de sempre."},
+ {kind:"sms",who:"Posto de Saúde",sub:"SMS",msgs:[
+   {t:"Posto de Saúde do bairro: lembrete da sua consulta no dia 18/12 às 8h. [[Leve documento com foto e cartão do SUS|1|ok]]. [[Não responda esta mensagem|2|ok]].",tm:"08:00"}],
+  ans:"verdade",
+  signs:["Só informa. Não pede pagamento, código nem dado.","Não tem link para clicar.","Sem pressa e sem ameaça."],
+  todo:["Na dúvida sobre data ou horário, ligue para o posto ou passe lá: o caminho de sempre.","Aviso de verdade costuma ser assim: curto, calmo, sem link."],
+  src:"CERT.br: sinais de golpe são pressa, pedido de dinheiro ou dados e link."}
+];
+
+var LBL={golpe:"É golpe",verdade:"É verdade",fato:"Fato",boato:"Boato",conf:"Preciso conferir"};
+var mode="fato",idx={fato:0,golpe:0},picked={fato:{},golpe:{}};
+
+function screen(c){
+  var s=$("#scr"),h="";
+  s.className="scr "+c.kind;
+  var av=c.av||(c.who.replace(/[^A-Za-zÀ-ú]/g,"").charAt(0)||"?");
+  if(c.kind==="sms"){h+='<div class="bar"><b>'+esc(c.who)+'</b><small>'+esc(c.sub)+'</small></div>';}
+  else if(c.kind==="mail"){h+='<div class="bar"><div class="av">✉</div><div class="who"><b>E-mail</b><small>'+esc(c.sub)+'</small></div></div>';}
+  else if(c.kind==="news"){h+='<div class="bar"><div class="who"><b style="font-family:Georgia,serif;font-size:20px;color:#8b0000">'+esc(c.who)+'</b><small style="color:#555">'+esc(c.sub)+'</small></div></div>';}
+  else if(c.kind==="ia"){h+='<div class="bar"><div class="av">IA</div><div class="who"><b>'+esc(c.who)+'</b><small>'+esc(c.sub)+'</small></div></div>';}
+  else {h+='<div class="bar"><div class="av">'+esc(av)+'</div><div class="who"><b>'+esc(c.who)+'</b><small>'+esc(c.sub)+'</small></div></div>';}
+  h+='<div class="chat">';
+  if(c.kind==="mail"){
+    h+='<div class="mailh"><b>'+esc(c.subject)+'</b><span>De: '+esc(c.who)+'</span><span>Para: você</span></div><div class="mailb">'+rich(c.body)+'</div>';
+  }else if(c.kind==="news"){
+    h+='<p class="newsh">'+esc(c.title)+'</p><p class="newsm">'+rich(c.meta)+'</p><div class="pic">Foto do laboratório de informática</div><p>'+rich(c.body)+'</p>';
+  }else{
+    if(c.kind==="zap"&&/desconhecido/.test(c.sub))h+='<div class="warn">Este número não está nos seus contatos.</div>';
+    c.msgs.forEach(function(m){
+      if(m.sys){h+='<div class="warn" style="background:#e8f0fe;color:#1a3d7c">'+rich(m.sys)+'</div>';return}
+      h+='<div class="bub'+(m.me?" me":"")+'">'+(m.fw?'<span class="fw">↪ '+esc(m.fw)+'</span>':"")+
+        (m.pic?'<div class="pic" style="margin:4px 0">'+rich(m.t)+'</div>':rich(m.t))+'<span class="tm">'+esc(m.tm)+'</span></div>';
+    });
+  }
+  h+='</div>';
+  s.innerHTML=h;
+}
+
+function render(){
+  var list=mode==="fato"?FATO:GOLPE,i=idx[mode],c=list[i],p=picked[mode][i];
+  screen(c);
+  $("#pos").textContent=(mode==="fato"?"Cartão ":"Mensagem ")+(i+1)+" de "+list.length;
+  var d=$("#dots");d.innerHTML="";
+  list.forEach(function(_,k){var b=document.createElement("button");b.type="button";b.textContent=k+1;b.setAttribute("aria-label",(mode==="fato"?"Cartão ":"Mensagem ")+(k+1));
+    if(picked[mode][k])b.className="seen";if(k===i)b.className+=" cur";b.onclick=function(){idx[mode]=k;stopBanca();render()};d.appendChild(b)});
+  $("#ask").textContent=mode==="fato"?"Fato ou boato?":"É golpe ou é verdade?";
+  $("#asksub").textContent=mode==="fato"?"O que você faria antes de acreditar e passar adiante?":"Leia com calma. Repare em quem manda, no que pede e na pressa.";
+  var ch=$("#choices");ch.innerHTML="";
+  var opts=mode==="fato"?["fato","boato","conf"]:["golpe","verdade"];
+  opts.forEach(function(o){var b=document.createElement("button");b.type="button";b.className="btn "+(o==="golpe"||o==="boato"?"golpe":o==="conf"?"conf":"verdade");b.textContent=LBL[o];
+    if(p){b.disabled=true;if(p===o)b.classList.add("picked")}
+    b.onclick=function(){picked[mode][i]=o;stopBanca();render()};ch.appendChild(b)});
+  $("#prev").disabled=i===0;
+  $("#next").textContent=i===list.length-1?(mode==="fato"?"Ir para Golpe ou Verdade? ›":"Ver: se cair, o que fazer ›"):"Próxima ›";
+  var fb=$("#fb");
+  if(!p){fb.hidden=true;fb.innerHTML="";return}
+  $("#scr").classList.add("reveal");
+  var h="";
+  if(mode==="fato"){
+    var good=c.good.indexOf(p)>-1;
+    var v=c.okMode?"v":(c.good.indexOf("boato")>-1?"g":"c");
+    var vt=c.okMode?"Parece fato: tem sinais de confiança":(c.good.indexOf("boato")>-1?"Boato":"Sem prova: precisa conferir");
+    h+='<p class="verdict '+v+'">'+vt+'</p>';
+    h+='<p class="you">'+(good?(p==="conf"?"Conferir antes é sempre um bom caminho.":"Boa leitura!"):(p==="fato"?"Hum, aqui ainda falta prova. Olhe os pontos marcados na mensagem.":"Repare nos pontos marcados: aqui há sinais de confiança."))+'</p>';
+    h+='<ol class="signs'+(c.okMode?" good":"")+'">'+c.signs.map(function(s,k){return'<li><i>'+(k+1)+'</i><span>'+esc(s)+'</span></li>'}).join("")+'</ol>';
+    h+='<div class="do"><h3>E agora?</h3><p>'+esc(c.ok)+'</p></div>';
+  }else{
+    var right=p===c.ans;
+    h+='<p class="verdict '+(c.ans==="golpe"?"g":"v")+'">'+(c.ans==="golpe"?"É golpe":"É verdade")+'</p>';
+    h+='<p class="you">'+(right?"Você leu bem os sinais.":(c.ans==="golpe"?"Este enganou: é feito para isso. Veja o que entrega o golpe.":"Desconfiar faz parte, mas esta é de verdade. Veja por quê."))+'</p>';
+    h+='<ol class="signs'+(c.ans==="verdade"?" good":"")+'">'+c.signs.map(function(s,k){return'<li><i>'+(k+1)+'</i><span>'+esc(s)+'</span></li>'}).join("")+'</ol>';
+    h+='<div class="do"><h3>O que fazer</h3><ul>'+c.todo.map(function(t){return"<li>"+esc(t)+"</li>"}).join("")+'</ul></div>';
+    if(c.pix)h+='<div class="fell"><h3>E se já tivesse feito o Pix?</h3><p>Procure o banco na hora e use <b>Contestar</b> no app (MED). Até 80 dias, mas quanto antes, melhor. Guarde prints e faça Boletim de Ocorrência.</p></div>';
+  }
+  h+='<p class="src">'+esc(c.src)+'</p>';
+  fb.innerHTML=h;fb.hidden=false;
+}
+
+/* Banca de Checagem: 30 s, sem som alto */
+var bt=null,bleft=30;
+function showB(){$("#banca-t").textContent="0:"+(bleft<10?"0":"")+bleft}
+function stopBanca(){clearInterval(bt);bt=null;bleft=30;showB();$("#banca-btn").textContent="Banca de Checagem · 30 s"}
+$("#banca-btn").onclick=function(){
+  if(bt){stopBanca();return}
+  bleft=30;showB();$("#banca-btn").textContent="Parar";
+  bt=setInterval(function(){bleft--;showB();if(bleft<=0){clearInterval(bt);bt=null;$("#banca-btn").textContent="Tempo! Agora escolham";}},1000);
+};
+
+function setMode(m){
+  mode=m;stopBanca();
+  document.querySelectorAll(".modes button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.mode===m?"true":"false")});
+  $("#play").hidden=m==="caiu";$("#caiu").hidden=m!=="caiu";
+  if(m!=="caiu")render();
+  if(location.hash!=="#"+m)history.replaceState(null,"","#"+m);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".modes button").forEach(function(b){b.onclick=function(){setMode(b.dataset.mode)}});
+$("#prev").onclick=function(){if(idx[mode]>0){idx[mode]--;stopBanca();render()}};
+$("#next").onclick=function(){var list=mode==="fato"?FATO:GOLPE;if(idx[mode]<list.length-1){idx[mode]++;stopBanca();render()}else setMode(mode==="fato"?"golpe":"caiu")};
+$("#reset").onclick=function(){idx={fato:0,golpe:0};picked={fato:{},golpe:{}};setMode("fato")};
+var h=(location.hash||"").replace("#","");
+setMode(h==="golpe"||h==="caiu"?h:"fato");
+})();
+</script>
+</body></html>
