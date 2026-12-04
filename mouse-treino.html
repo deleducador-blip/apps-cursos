@@ -112,8 +112,13 @@ footer{color:var(--muted);font-size:14px}
 var KEY="cuca.mouse-treino.v1",NS="http://www.w3.org/2000/svg";
 var $=function(s){return document.querySelector(s)};
 var arena=$("#arena"),statusEl=$("#status"),session=0,current=null;
-var state={path:"principal",done:{},sound:false,theme:""};
-try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.path&&j.done){state.path=j.path;state.done=j.done;state.sound=!!j.sound;state.theme=j.theme||""}}catch(e){}
+var state={path:"principal",done:{apoio:{},principal:{},desafio:{}},sound:false,theme:""};
+try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.path&&j.done){state.path=PATHS_OK(j.path)?j.path:"principal";
+  /* progresso antigo era um só para todos os caminhos: vira o do caminho que estava escolhido */
+  if(j.done.apoio||j.done.principal||j.done.desafio){["apoio","principal","desafio"].forEach(function(k){state.done[k]=j.done[k]||{}})}else{state.done[state.path]=j.done}
+  state.sound=!!j.sound;state.theme=j.theme||""}}catch(e){}
+function PATHS_OK(k){return k==="apoio"||k==="principal"||k==="desafio"}
+function D(){return state.done[state.path]||(state.done[state.path]={})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 var PATHS={
@@ -165,15 +170,15 @@ function renderPaths(){
   var box=$("#paths");box.innerHTML="";
   Object.keys(PATHS).forEach(function(k){
     var b=el("button","",PATHS[k].nome);b.type="button";b.setAttribute("aria-pressed",k===state.path?"true":"false");
-    b.addEventListener("click",function(){state.path=k;save();renderPaths();if(current)intro(current)});
+    b.addEventListener("click",function(){state.path=k;save();renderPaths();intro("click")});
     box.appendChild(b)});
   $("#pathdesc").textContent=P().desc;
 }
 function renderPhases(){
   var box=$("#phases");box.innerHTML="";var d=0;
   PHASES.forEach(function(ph,i){
-    if(state.done[ph.id])d++;
-    var b=el("button",(state.done[ph.id]?"done":"")+(ph.extra?" extra":""),(i+1)+" · "+(ph.short||ph.nome));b.type="button";
+    if(D()[ph.id])d++;
+    var b=el("button",(D()[ph.id]?"done":"")+(ph.extra?" extra":""),(i+1)+" · "+(ph.short||ph.nome));b.type="button";
     if(current===ph.id)b.setAttribute("aria-current","true");
     b.addEventListener("click",function(){intro(ph.id)});
     box.appendChild(b)});
@@ -194,7 +199,7 @@ function start(id){
   ({click:targetPhase,dbl:targetPhase,ctx:targetPhase,drag:dragPhase,wheel:wheelPhase,mole:molePhase,sign:signPhase})[id](id);
 }
 function finish(id,facts,extraMsg){
-  state.done[id]=1;save();renderPhases();session++;arena.innerHTML="";say("");
+  D()[id]=1;save();renderPhases();session++;arena.innerHTML="";say("");
   var i=PHASES.map(function(p){return p.id}).indexOf(id),box=el("div","end");
   var s=el("div");s.innerHTML='<svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#ffd166" stroke-width="5"/><path d="M19 33l9 9 17-19" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';box.appendChild(s);
   box.appendChild(el("b","","Mandou bem! Fase concluída"));
@@ -338,7 +343,7 @@ function signPhase(id){
     if(!drew){say("Desenhe o seu nome primeiro.","bad");return}
     cv.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="assinatura.png";document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
-      state.done[id]=1;save();renderPhases();say("Pronto! A imagem foi baixada. Guarde na sua pasta.","ok")})
+      D()[id]=1;save();renderPhases();say("Pronto! A imagem foi baixada. Guarde na sua pasta.","ok")})
   },"main"));
   arena.parentNode.insertBefore(row,statusEl);
 }
@@ -349,13 +354,13 @@ $("#wipe").addEventListener("click",function(){
   var b=this;
   if(!wipeAsk){wipeAsk=true;b.textContent="Clique de novo para apagar";setTimeout(function(){wipeAsk=false;b.textContent="Apagar dados deste computador"},4000);return}
   try{localStorage.removeItem(KEY)}catch(e){}
-  state={path:"principal",done:{},sound:false,theme:""};applyTheme();setSnd();wipeAsk=false;b.textContent="Apagar dados deste computador";
+  state={path:"principal",done:{apoio:{},principal:{},desafio:{}},sound:false,theme:""};applyTheme();setSnd();wipeAsk=false;b.textContent="Apagar dados deste computador";
   current=null;session++;arena.innerHTML="";say("Dados apagados deste computador.","ok");renderPaths();renderPhases();intro("click");
 });
 
 if(window.matchMedia&&!matchMedia("(any-hover: hover)").matches)$("#pcwarn").hidden=false;
 applyTheme();setSnd();renderPaths();renderPhases();
-var firstPhase=PHASES.filter(function(p){return !state.done[p.id]})[0];intro(firstPhase?firstPhase.id:"click");
+var firstPhase=PHASES.filter(function(p){return !D()[p.id]})[0];intro(firstPhase?firstPhase.id:"click");
 })();
 </script>
 </body></html>
