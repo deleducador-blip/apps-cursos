@@ -158,6 +158,14 @@ var streak=0;
 function resetStreak(){streak=0}
 function okSound(){var st=Math.min(streak,14),f=523.25*Math.pow(2,st/12);tone(f,.065,"triangle",.08);tone(f*1.26,.09,"triangle",.08,.07)}
 function badSound(){tone(220,.09,"sine",.06)}
+/* fanfarra de fim de fase: do-mi-sol-do, com um acorde no fim */
+function winSound(){var n=[523.25,659.25,783.99,1046.5],i;
+  for(i=0;i<n.length;i++){tone(n[i],.14,"triangle",.09,i*.11)}
+  tone(523.25,.5,"triangle",.05,.46);tone(659.25,.5,"triangle",.05,.46);tone(1046.5,.55,"triangle",.06,.46)}
+/* fanfarra maior: quando o aluno fecha todas as fases do caminho */
+function allDoneSound(){var n=[523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5],i;
+  for(i=0;i<n.length;i++){tone(n[i],.13,"triangle",.09,i*.1)}
+  tone(523.25,.9,"triangle",.05,.74);tone(783.99,.9,"triangle",.05,.74);tone(1318.5,.95,"triangle",.06,.74)}
 function setSnd(){var b=$("#sndBtn");b.setAttribute("aria-pressed",state.sound?"true":"false");b.textContent="Som: "+(state.sound?"ligado":"desligado")}
 $("#sndBtn").addEventListener("click",function(){state.sound=!state.sound;setSnd();save();resetStreak();okSound()});
 
@@ -204,10 +212,12 @@ function start(id){
   ({click:targetPhase,dbl:targetPhase,ctx:targetPhase,drag:dragPhase,wheel:wheelPhase,mole:molePhase,sign:signPhase})[id](id);
 }
 function finish(id,facts,extraMsg){
-  D()[id]=1;save();renderPhases();session++;arena.innerHTML="";say("");
+  var novo=!D()[id];D()[id]=1;save();renderPhases();session++;arena.innerHTML="";say("");resetStreak();
+  var todas=PHASES.every(function(p){return D()[p.id]});
+  if(todas&&novo)allDoneSound();else winSound();
   var i=PHASES.map(function(p){return p.id}).indexOf(id),box=el("div","end");
   var s=el("div");s.innerHTML='<svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#ffd166" stroke-width="5"/><path d="M19 33l9 9 17-19" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';box.appendChild(s);
-  box.appendChild(el("b","","Mandou bem! Fase concluída"));
+  box.appendChild(el("b","",todas?"Você fechou todas as fases!":"Mandou bem! Fase concluída"));
   if(extraMsg)box.appendChild(el("span","how",extraMsg));
   if(facts){var f=el("div","facts");facts.forEach(function(t){f.appendChild(el("span","",t))});f.appendChild(el("span","","Só você vê isso"));box.appendChild(f)}
   var row=el("div","row");row.style.justifyContent="center";row.appendChild(btn("Repetir",function(){start(id)}));
@@ -348,7 +358,9 @@ function signPhase(id){
     if(!drew){say("Desenhe o seu nome primeiro.","bad");return}
     cv.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="assinatura.png";document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
-      D()[id]=1;save();renderPhases();say("Pronto! A imagem foi baixada. Guarde na sua pasta.","ok")})
+      var novo=!D()[id];D()[id]=1;save();renderPhases();
+      if(PHASES.every(function(q){return D()[q.id]})&&novo)allDoneSound();else winSound();
+      say("Pronto! A imagem foi baixada. Guarde na sua pasta.","ok")})
   },"main"));
   arena.parentNode.insertBefore(row,statusEl);
 }
