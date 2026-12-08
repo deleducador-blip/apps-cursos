@@ -30,14 +30,18 @@ h1 span{color:var(--accent)}
 .phases button[aria-current=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--bg))}
 .phases button.done::after{content:" ✓";color:var(--ok)}
 .phases .extra{border-style:dashed}
-.btn.main{border-color:var(--accent);background:var(--accent);color:var(--ink);font-size:18px;padding:12px 26px;min-height:52px}
+.btn.main{border-color:var(--accent);background:var(--accent);color:var(--ink);font-weight:800;font-size:19px;letter-spacing:.015em;padding:12px 28px;min-height:52px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 55%,#000)}
+.btn.main:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
+.btn.main:active{transform:translateY(2px);box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 55%,#000)}
 button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok);transition:width .24s ease-out}
 .msg{font-weight:700;min-height:1.5em}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
-.arena{position:relative;height:330px;border:3px solid var(--line);border-radius:14px;background-color:var(--arena);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;overflow:hidden;user-select:none;-webkit-user-select:none}
-.arena .end,.arena .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:14px;background:color-mix(in srgb,var(--arena) 88%,transparent)}
-.end b,.intro b{font:900 clamp(30px,7vw,48px)/1 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;color:var(--c)}
-.intro svg{width:150px;height:auto}
+.arena{position:relative;height:clamp(320px,46vh,430px);border:3px solid var(--line);border-radius:14px;background-color:var(--arena);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.arena .end,.arena .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:12px;overflow:auto;background:color-mix(in srgb,var(--arena) 88%,transparent)}
+.end b,.intro b{font:900 clamp(26px,5.2vw,42px)/1 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;color:var(--c)}
+.end>*,.intro>*{flex:0 0 auto}
+.intro .help,.end .how{max-width:56ch}
+.intro svg{height:clamp(58px,15vh,120px);width:auto;max-width:100%}
 .facts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.facts span{background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700}
 .seal{width:64px;height:64px;animation:seal .28s cubic-bezier(.2,1.6,.4,1)}
 @keyframes seal{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
@@ -90,16 +94,15 @@ footer{color:var(--muted);font-size:14px}
 <div class="tools"><button class="mini" id="sndBtn" type="button" aria-pressed="false">Som: desligado</button><button class="mini" id="themeBtn" type="button">Tema</button></div></div>
 <p class="warn" id="pcwarn" hidden>Este app é para o computador. No celular não existe botão direito nem rodinha, então algumas fases não funcionam.</p>
 
+<section class="box"><div class="row" style="align-items:baseline;gap:4px 14px"><h2 style="font:900 26px/1 'Big Shoulders Display','Arial Narrow',sans-serif;text-transform:uppercase;color:var(--c)" id="ph-title">Escolha uma fase</h2>
+<p class="how" id="ph-how" style="font-size:16px">Clique em uma fase acima para começar.</p></div>
+<div class="arena" id="arena"></div>
+<p class="msg" id="status" role="status" aria-live="polite" style="min-height:1.4em"></p></section>
 <section class="box">
 <div class="row"><span class="lbl">Seu caminho</span><div class="chips" id="paths" role="group" aria-label="Escolha seu caminho"></div><span class="help" id="pathdesc"></span></div>
 <div class="row"><span class="lbl" id="progtxt">Fases</span><div class="phases" id="phases"></div></div>
 <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
 </section>
-
-<section class="box"><div class="row" style="align-items:baseline;gap:4px 14px"><h2 style="font:900 26px/1 'Big Shoulders Display','Arial Narrow',sans-serif;text-transform:uppercase;color:var(--c)" id="ph-title">Escolha uma fase</h2>
-<p class="how" id="ph-how" style="font-size:16px">Clique em uma fase acima para começar.</p></div>
-<div class="arena" id="arena"></div>
-<p class="msg" id="status" role="status" aria-live="polite" style="min-height:1.4em"></p></section>
 
 <section class="box"><p class="help">O seu progresso fica só neste navegador, neste computador. Nada é enviado para fora. Este app não pede seu nome.</p>
 <div class="row"><button class="btn" id="wipe" type="button">Apagar dados deste computador</button></div></section>
@@ -151,16 +154,18 @@ function applyTheme(){if(state.theme)document.documentElement.setAttribute("data
 $("#themeBtn").addEventListener("click",function(){var cur=state.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");state.theme=cur==="light"?"dark":"light";applyTheme();save()});
 var actx=null;
 function tone(f,d,type,g,delay){if(!state.sound)return;try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;actx=actx||new C();var t=actx.currentTime+(delay||0),o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(actx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
-function okSound(){tone(523,.065,"triangle",.08);tone(659,.09,"triangle",.08,.07)}
+var streak=0;
+function resetStreak(){streak=0}
+function okSound(){var st=Math.min(streak,14),f=523.25*Math.pow(2,st/12);tone(f,.065,"triangle",.08);tone(f*1.26,.09,"triangle",.08,.07)}
 function badSound(){tone(220,.09,"sine",.06)}
 function setSnd(){var b=$("#sndBtn");b.setAttribute("aria-pressed",state.sound?"true":"false");b.textContent="Som: "+(state.sound?"ligado":"desligado")}
-$("#sndBtn").addEventListener("click",function(){state.sound=!state.sound;setSnd();save();okSound()});
+$("#sndBtn").addEventListener("click",function(){state.sound=!state.sound;setSnd();save();resetStreak();okSound()});
 
 /* efeitos */
 function fx(cls,x,y,txt){var e=el("div","fx "+cls,txt);e.style.left=x+"px";e.style.top=y+"px";arena.appendChild(e);setTimeout(function(){e.remove()},500)}
 function pt(e){var r=arena.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-function good(e){var q=e?pt(e):[arena.clientWidth/2,arena.clientHeight/2];fx("ripple",q[0],q[1]);fx("float",q[0],q[1]-20,"✓");okSound()}
-function miss(e){if(e){var q=pt(e);fx("missdot",q[0],q[1])}arena.classList.remove("shake");void arena.offsetWidth;arena.classList.add("shake");badSound()}
+function good(e){var q=e?pt(e):[arena.clientWidth/2,arena.clientHeight/2];fx("ripple",q[0],q[1]);fx("float",q[0],q[1]-20,"✓");okSound();streak++}
+function miss(e){resetStreak();if(e){var q=pt(e);fx("missdot",q[0],q[1])}arena.classList.remove("shake");void arena.offsetWidth;arena.classList.add("shake");badSound()}
 function mouseSvg(side){
   return '<svg viewBox="0 0 60 80" aria-hidden="true"><rect x="4" y="4" width="52" height="72" rx="26" fill="none" stroke="currentColor" stroke-width="4"/><path d="M30 4V34M4 34H56" stroke="currentColor" stroke-width="4"/>'+(side==="r"?'<path d="M30 4H30A26 26 0 0 1 56 30V34H30Z" fill="#ffd166"/>':'')+'<rect x="26" y="12" width="8" height="14" rx="4" fill="currentColor"/></svg>'}
 var MOLE='<svg viewBox="0 0 80 90" aria-hidden="true"><ellipse cx="40" cy="60" rx="32" ry="38" fill="#8a5a3c"/><ellipse cx="40" cy="64" rx="18" ry="16" fill="#c79a74"/><circle cx="28" cy="46" r="5" fill="#111"/><circle cx="52" cy="46" r="5" fill="#111"/><ellipse cx="40" cy="55" rx="7" ry="5" fill="#ff8aa0"/></svg>';
@@ -185,7 +190,7 @@ function renderPhases(){
   $("#progbar").style.width=(d/PHASES.length*100)+"%";$("#progtxt").textContent="Fases "+d+"/"+PHASES.length;
 }
 function intro(id){
-  session++;current=id;var ph=phase(id);
+  session++;current=id;resetStreak();var ph=phase(id);
   $("#ph-title").textContent=ph.nome;$("#ph-how").textContent=ph.how;
   arena.innerHTML="";arena.onclick=null;arena.oncontextmenu=null;clearSign();say("");renderPhases();
   var box=el("div","intro");
@@ -195,7 +200,7 @@ function intro(id){
 }
 function clearSign(){var r=document.querySelector(".signrow");if(r)r.remove()}
 function start(id){
-  session++;arena.innerHTML="";arena.onclick=null;arena.oncontextmenu=null;clearSign();say("");
+  session++;resetStreak();arena.innerHTML="";arena.onclick=null;arena.oncontextmenu=null;clearSign();say("");
   ({click:targetPhase,dbl:targetPhase,ctx:targetPhase,drag:dragPhase,wheel:wheelPhase,mole:molePhase,sign:signPhase})[id](id);
 }
 function finish(id,facts,extraMsg){
